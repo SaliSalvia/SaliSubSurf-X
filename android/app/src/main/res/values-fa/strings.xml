@@ -108,6 +108,16 @@
     <string name="settings_testing">در حال تست…</string>
     <string name="settings_test_ok">متصل شد — نسخه سرور %1$s</string>
     <string name="settings_test_fail_detail">اتصال برقرار نشد — %1$s</string>
+    <string name="settings_catalog_title">تنظیمات جست‌وجوی سنتینل-۲</string>
+    <string name="settings_catalog_desc">بازهٔ دریافت تصاویر و بیشینهٔ پوشش ابر هر صحنه را برای اجرای بعدی انتخاب کنید.</string>
+    <string name="settings_catalog_window_title">بازهٔ زمانی دریافت</string>
+    <string name="settings_catalog_window_selected">%1$d روز گذشته</string>
+    <string name="settings_catalog_days_30">۳۰ روز</string>
+    <string name="settings_catalog_days_90">۹۰ روز</string>
+    <string name="settings_catalog_days_180">۱۸۰ روز</string>
+    <string name="settings_catalog_cloud_title">بیشینهٔ پوشش ابر صحنه</string>
+    <string name="settings_catalog_cloud_value">%1$d٪ ابر</string>
+    <string name="settings_catalog_next_run">این ترجیحات ذخیره می‌شوند و در جمع‌آوری بعدی اعمال خواهند شد.</string>
     <string name="settings_appearance">ظاهر برنامه</string>
     <string name="settings_theme_title">تم</string>
     <string name="settings_theme_desc">یک پالت ثابت انتخاب کنید یا از تنظیم دستگاه پیروی کنید.</string>

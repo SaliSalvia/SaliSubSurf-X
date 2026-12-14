@@ -108,6 +108,16 @@
     <string name="settings_testing">Testing…</string>
     <string name="settings_test_ok">Connected — backend v%1$s</string>
     <string name="settings_test_fail_detail">Connection failed — %1$s</string>
+    <string name="settings_catalog_title">Sentinel-2 search preferences</string>
+    <string name="settings_catalog_desc">Choose the acquisition window and maximum scene cloud cover used during the next collection run.</string>
+    <string name="settings_catalog_window_title">Acquisition window</string>
+    <string name="settings_catalog_window_selected">%1$d days back</string>
+    <string name="settings_catalog_days_30">30 days</string>
+    <string name="settings_catalog_days_90">90 days</string>
+    <string name="settings_catalog_days_180">180 days</string>
+    <string name="settings_catalog_cloud_title">Maximum scene cloud cover</string>
+    <string name="settings_catalog_cloud_value">%1$d%% cloud</string>
+    <string name="settings_catalog_next_run">These preferences are saved and applied to your next collection run.</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_desc">Pick a fixed palette or follow the device setting.</string>

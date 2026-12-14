@@ -33,6 +33,10 @@ data class UiState(
     val terrain: TerrainResponse? = null,
     /** Purely presentational: how the user wants light/dark resolved. */
     val themeMode: ThemeMode = ThemeMode.DARK,
+    /** Default acquisition window for the next Sentinel-2 catalog search. */
+    val catalogLookbackDays: Int = SettingsStore.DEFAULT_CATALOG_LOOKBACK_DAYS,
+    /** Maximum scene-level cloud cover percentage for the next catalog search. */
+    val catalogMaxCloudPercent: Int = SettingsStore.DEFAULT_CATALOG_MAX_CLOUD_PERCENT,
     /** Human-readable failure of the last collection step, if any (drives the retry UI). */
     val runError: String? = null,
     /** Area text captured when the run started, so the report can echo it. */
@@ -66,6 +70,8 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
             vertices = regionDraftStore.restore(),
             apiBaseUrl = settings.apiBaseUrl,
             themeMode = settings.themeMode,
+            catalogLookbackDays = settings.catalogLookbackDays,
+            catalogMaxCloudPercent = settings.catalogMaxCloudPercent,
         ),
     )
     val state: StateFlow<UiState> = _state
@@ -146,6 +152,20 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         _state.update { it.copy(themeMode = mode) }
     }
 
+    /** Persist the acquisition lookback used by the next collection run. */
+    fun setCatalogLookbackDays(days: Int) {
+        val normalized = SettingsStore.normalizeCatalogLookbackDays(days)
+        settings.catalogLookbackDays = normalized
+        _state.update { it.copy(catalogLookbackDays = normalized) }
+    }
+
+    /** Persist the scene-level maximum cloud cover used by the next collection run. */
+    fun setCatalogMaxCloudPercent(percent: Int) {
+        val normalized = SettingsStore.normalizeCatalogMaxCloudPercent(percent)
+        settings.catalogMaxCloudPercent = normalized
+        _state.update { it.copy(catalogMaxCloudPercent = normalized) }
+    }
+
     fun saveBaseUrl(url: String) {
         val normalized = if (url.endsWith("/")) url else "$url/"
         settings.apiBaseUrl = normalized
@@ -219,9 +239,9 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                 val catalog = api.catalogSearch(
                     CatalogRequest(
                         polygon = payload,
-                        dateFrom = today.minusDays(90).toString(),
+                        dateFrom = today.minusDays(current.catalogLookbackDays.toLong()).toString(),
                         dateTo = today.toString(),
-                        maxCloudPercent = 30.0,
+                        maxCloudPercent = current.catalogMaxCloudPercent.toDouble(),
                         maxResults = 12,
                     )
                 )
