@@ -311,11 +311,13 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
             try {
                 val page = ApiClient.api(_state.value.apiBaseUrl)
                     .catalogSearch(query.copy(skip = nextSkip))
-                if (!isCurrentSketch(payload)) {
-                    _state.update { it.copy(catalogLoadingMore = false) }
-                    return@launch
-                }
                 _state.update { state ->
+                    val currentPayload = state.vertices.map { listOf(it.lon, it.lat) }
+                    // A previous page response must never be attached to a newer catalog query,
+                    // even when the user has kept the same polygon but changed its filters.
+                    if (state.catalogQuery != query || currentPayload != payload) {
+                        return@update state
+                    }
                     val existing = state.catalog
                         ?: return@update state.copy(catalogLoadingMore = false)
                     state.copy(
@@ -332,11 +334,16 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                 }
             } catch (e: Exception) {
                 val detail = userMessage(e)
-                _state.update {
-                    it.copy(
-                        catalogLoadingMore = false,
-                        catalogNextPageError = detail,
-                    )
+                _state.update { state ->
+                    val currentPayload = state.vertices.map { listOf(it.lon, it.lat) }
+                    if (state.catalogQuery != query || currentPayload != payload) {
+                        state
+                    } else {
+                        state.copy(
+                            catalogLoadingMore = false,
+                            catalogNextPageError = detail,
+                        )
+                    }
                 }
             }
         }

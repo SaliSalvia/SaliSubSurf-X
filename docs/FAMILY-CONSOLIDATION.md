@@ -1,6 +1,6 @@
 # SaliSurf family consolidation
 
-`SaliSubSurf-X` is the canonical source repository. The family repositories are historical generations or supporting presentation assets, not separate production engines.
+`SaliSubSurf-X` is the canonical source repository. The family repositories are historical generations or supporting presentation assets, not separate production engines. The Termux deploy, Runflare deploy and signing helpers now default to this canonical repository.
 
 | Family repository | Role / generation | Consolidation result |
 |---|---|---|
@@ -21,4 +21,4 @@
 - Public-facing static presentation: `presentation/index.html`.
 - Catalog API contract: offset-based `skip` / `next_skip` paging over Copernicus OData, bounded to 100,000 rows and page sizes of 25 or fewer.
 
-Before deleting historical repositories, verify that the presentation files and their local assets are present in this repository, that the presentation has been published from this repository if desired, and that no external deployment still depends on the old repository.
+Before deleting historical repositories, verify that the presentation files and their local assets are present in this repository, that GitHub Pages is enabled and the site is published if desired, that the Runflare service is connected to this canonical repository, and that no external deployment or automation still depends on an old repository.

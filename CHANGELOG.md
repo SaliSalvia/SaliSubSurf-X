@@ -10,6 +10,8 @@ Android reliability and catalog usability release. Scientific processing models 
 - **Paginated Copernicus catalog results**: load additional OData pages from the Results screen while preserving the original region, acquisition window and cloud-cover threshold.
 - The Explore/Trace map mode is restored across configuration changes.
 - Focused unit tests cover lossless coordinate restoration, malformed saved values, coordinate bounds, and the 10-vertex cap.
+- Termux APK deployment, Runflare deployment, and signing helpers now target the canonical `SaliSubSurf-X` repository by default, rather than creating or targeting sibling repositories.
+- The interactive HTML presentation and its local assets are included in `presentation/`, with a GitHub Pages deployment workflow.
 
 ### Fixed
 - Restored drafts are validated defensively; malformed or out-of-range saved coordinates are discarded instead of crashing the app.
