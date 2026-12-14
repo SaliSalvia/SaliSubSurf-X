@@ -10,9 +10,7 @@
 
 **An evidence-aware geospatial workspace for exploring satellite and terrain observations.**
 
-> Formerly known as *SubsurfaceExplorer / Sal-Subsurf* — v1.5.0 introduced the
-> **SaliSurf-X** brand; v1.6.0 brings the full brand identity (mother logo, wordmark,
-> and signature) in-app. Same app, same package id, upgraded design system.
+> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.4**; the full SaliSurf-X identity, mother logo, wordmark, and signature are included in-app.
 
 SaliSurf-X is an Android-first project for selecting survey areas, organizing geospatial
 observations, and analysing verified satellite/terrain products. It is **not** a remote subsurface
@@ -24,6 +22,7 @@ defensible surface indicators.
 
 * Native Android app (Kotlin, Jetpack Compose, Material 3, MapLibre Native 11).
 * Region sketching on an interactive map (3–10 vertices, undo, clear, live area estimate).
+* In-progress region drafts survive activity/process recreation through Android saved state.
 * FastAPI backend with strict polygon validation and live Sentinel-2 L2A catalog metadata search
   (Copernicus Data Space Ecosystem, anonymous access, no API key).
 * **Deep temporal processing (v1.3.0)** — real Sentinel-2 L2A pixel analysis via the Copernicus

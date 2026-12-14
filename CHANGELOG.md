@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.4] - 2026-12-15
+
+Android reliability release. The scientific processing pipeline and backend API contracts are unchanged.
+
+### Added
+- **Process-restorable region drafts**: the in-progress polygon is saved through Android's `SavedStateHandle`, so it survives activity recreation and system process recreation.
+- The Explore/Trace map mode is restored across configuration changes.
+- Focused unit tests cover lossless coordinate restoration, malformed saved values, coordinate bounds, and the 10-vertex cap.
+
+### Fixed
+- Restored drafts are validated defensively; malformed or out-of-range saved coordinates are discarded instead of crashing the app.
+
+
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
