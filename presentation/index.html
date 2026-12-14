@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SaliSurf-X — هوش زمین‌مکانی، فراتر از نقشه</title>
+<meta name="description" content="پرزنت تعاملی SaliSurf-X: تحلیل هوشمند داده‌های ماهواره‌ای Sentinel-2 و شناسایی شواهد تغییرات سطح زمین. طراحی و توسعه: سالار فرزانه.">
+<meta name="author" content="Salar Farzaneh">
+<meta property="og:title" content="SaliSurf-X — هوش زمین‌مکانی، فراتر از نقشه">
+<meta property="og:description" content="از داده‌های ماهواره‌ای تا تحلیل هوشمند تغییرات سطح زمین">
+<meta property="og:image" content="https://salisalvia.github.io/salisurf-x-presentation/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#030a1a">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#030a1a;--panel:rgba(10,30,70,.55);--line:rgba(90,170,255,.22);--line2:rgba(90,170,255,.45);--blue:#2f8cff;--cyan:#3fd0ff;--gold:#ffb938;--gold2:#ffd77a;--txt:#e8f1ff;--mute:#9db3d6;--red:#ff5d6c;--green:#3be08c;--font:'Vazirmatn',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ltr{direction:ltr;unicode-bidi:isolate}.mono{font-family:var(--mono)}
+#stars{position:fixed;inset:0;z-index:0}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(0,0,0,.65) 100%)}
+#viewport{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1440px;height:810px;flex:none;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:64px 72px 70px;opacity:0;visibility:hidden;transform:translateX(-40px) scale(.985);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .7s;overflow:hidden;border-radius:22px}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.slide.prev{transform:translateX(40px) scale(.985)}
+.slide::before{content:"";position:absolute;inset:0;border:1px solid var(--line);border-radius:22px;pointer-events:none;background:linear-gradient(160deg,rgba(20,60,130,.25),rgba(3,10,26,.2) 50%,rgba(40,20,0,.12));z-index:-1}
+.slide .rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.slide.active .rv{opacity:1;transform:none}
+.slide.active .rv:nth-child(2){transition-delay:.08s}.slide.active .rv:nth-child(3){transition-delay:.16s}.slide.active .rv:nth-child(4){transition-delay:.24s}.slide.active .rv:nth-child(5){transition-delay:.32s}.slide.active .rv:nth-child(6){transition-delay:.4s}.slide.active .rv:nth-child(7){transition-delay:.48s}
+.d1{transition-delay:.1s!important}.d2{transition-delay:.2s!important}.d3{transition-delay:.3s!important}.d4{transition-delay:.4s!important}.d5{transition-delay:.5s!important}
+.kicker{font-size:15px;color:var(--cyan);letter-spacing:.5px;font-weight:500;display:flex;align-items:center;gap:10px}
+.kicker b{font-family:var(--mono);color:var(--gold);font-weight:700}
+.kicker::after{content:"";height:1px;width:60px;background:linear-gradient(90deg,transparent,var(--cyan))}
+h2.title{font-size:44px;font-weight:900;margin:8px 0 26px;line-height:1.25}
+h2.title em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2.title .g{background:linear-gradient(90deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2.title::after{content:"";display:block;width:90px;height:4px;border-radius:4px;margin-top:12px;background:linear-gradient(90deg,var(--gold),var(--blue))}
+.sig{display:inline-block;height:1.15em;width:auto;vertical-align:middle;filter:drop-shadow(0 0 12px rgba(47,140,255,.35))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.p{color:var(--mute);line-height:1.9;font-size:18px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);background:rgba(47,140,255,.1);font-size:14px;color:#cfe4ff}
+.caption{font-size:12.5px;color:#7f97bd;margin-top:8px;line-height:1.7}
+.sfoot{position:absolute;left:72px;right:72px;bottom:22px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#6f88b0}
+.sfoot img{height:30px;width:auto;opacity:.9}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:12px 22px;pointer-events:none}
+#topbar>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .ml{width:44px;height:44px;animation:spin 40s linear infinite;filter:drop-shadow(0 0 10px rgba(255,185,56,.35))}
+.brand .sg{height:30px;width:auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tools{display:flex;gap:8px}
+.ibtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(8,24,56,.65);border:1px solid var(--line);transition:.25s;backdrop-filter:blur(6px)}
+.ibtn:hover{border-color:var(--gold);box-shadow:0 0 18px rgba(255,185,56,.25)}
+.ibtn svg{width:19px;height:19px;stroke:#cfe4ff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#navbar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:999px;background:rgba(6,18,44,.72);border:1px solid var(--line);backdrop-filter:blur(8px)}
+#dots{display:flex;gap:6px}
+#dots button{width:9px;height:9px;border-radius:9px;background:rgba(150,190,255,.3);transition:.35s}
+#dots button.on{width:28px;background:linear-gradient(90deg,var(--gold),var(--blue))}
+#dots button:hover{background:var(--cyan)}
+#progress{position:fixed;top:0;right:0;height:3px;z-index:11;background:linear-gradient(270deg,var(--gold),var(--blue),var(--cyan));transition:width .6s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 12px var(--blue)}
+.hint{position:fixed;bottom:18px;right:22px;z-index:10;font-size:12px;color:#5f7aa3}
+.hint kbd{font-family:var(--mono);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin:0 2px;color:#9db3d6}
+#overview{position:fixed;inset:0;z-index:20;background:rgba(2,6,18,.92);backdrop-filter:blur(10px);display:none;padding:80px 6vw 40px;overflow:auto}
+#overview.open{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0}}
+#overview h3{font-size:22px;margin-bottom:22px;display:flex;align-items:center;gap:12px}
+#ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.ovc{padding:18px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(20,60,130,.35),rgba(6,14,32,.6));text-align:right;transition:.25s;min-height:110px;display:flex;flex-direction:column;gap:8px}
+.ovc:hover,.ovc.cur{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.ovc .n{font-family:var(--mono);color:var(--gold);font-size:13px}.ovc .t{font-weight:700;font-size:16px;line-height:1.6}
+#lightbox{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:3vw;cursor:zoom-out}
+#lightbox.open{display:flex;animation:fade .3s}
+#lightbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 0 80px rgba(47,140,255,.3)}
+.zoomable{cursor:zoom-in;transition:transform .4s}.zoomable:hover{transform:scale(1.015)}
+#s1{padding:0}
+#s1 .bg{position:absolute;inset:0;background:url(assets/hero.webp) center/cover;transform:scale(1.08);transition:transform 8s ease}
+#s1.active .bg{transform:scale(1)}
+#s1 .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(3,10,26,.97) 0%,rgba(3,10,26,.85) 40%,rgba(3,10,26,.15) 75%,rgba(3,10,26,.4))}
+#s1 .content{z-index:1;position:absolute;top:0;bottom:0;right:72px;width:780px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+#s1 .ver{align-self:flex-start;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,185,56,.5);color:var(--gold2);background:rgba(255,185,56,.08)}
+#s1 .bigsig{width:760px;margin-right:-30px;filter:drop-shadow(0 0 30px rgba(47,140,255,.45)) drop-shadow(0 0 60px rgba(255,185,56,.15))}
+#s1 h1{font-size:42px;font-weight:900}
+#s1 .sub{font-size:21px;color:var(--mute)}
+#s1 .gh{display:inline-flex;align-items:center;gap:8px;color:var(--cyan);font-size:15px;text-decoration:none;align-self:flex-start;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(8,24,56,.55);transition:.25s}
+#s1 .gh:hover{border-color:var(--cyan)}
+#s1 .by{display:flex;white-space:nowrap;align-items:center;gap:14px;margin-top:10px;color:#8aa3c8;font-size:14px}
+#s1 .by img{height:62px;width:auto}
+#s1 .orbit{position:absolute;left:70px;bottom:60px;display:flex}
+#s1 .orbit img{width:118px;height:118px;margin-left:-18px;border-radius:50%;transition:transform .5s;filter:drop-shadow(0 0 18px rgba(0,0,0,.6))}
+#s1 .orbit img:hover{transform:translateY(-8px) scale(1.12);z-index:2}
+.scan{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.6;animation:scan 6s linear infinite;top:0}
+@keyframes scan{0%{top:0}100%{top:100%}}
+.s2grid{display:grid;grid-template-columns:1.25fr 1fr;gap:44px;align-items:start}
+.layer{padding:18px 22px;margin-bottom:14px;transition:.3s;position:relative;overflow:hidden}
+.layer:hover{border-color:var(--gold);transform:translateX(-6px)}
+.layer::before{content:"";position:absolute;right:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--gold),var(--blue))}
+.layer h4{font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.layer h4 span{font-family:var(--mono);font-size:12.5px;color:var(--cyan);font-weight:500}
+.layer p{color:var(--mute);font-size:15.5px;margin-top:6px}
+.imgcard{border-radius:16px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 40px rgba(47,140,255,.15)}
+.pipe{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;position:relative;margin-top:22px}
+.pipe .line{position:absolute;top:31px;right:6%;left:6%;height:2px;background:var(--line2);overflow:hidden}
+.pipe .line i{position:absolute;top:0;height:2px;width:120px;background:linear-gradient(270deg,transparent,var(--gold),transparent);animation:flow 2.6s linear infinite}
+@keyframes flow{from{right:-120px}to{right:100%}}
+.step{position:relative;z-index:1;text-align:center;padding:0 4px 14px;border-radius:14px;transition:.3s}
+.step .c{width:62px;height:62px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;background:radial-gradient(circle at 35% 30%,#2a6dff,#0b2a66);border:2px solid rgba(120,190,255,.6);box-shadow:0 0 18px rgba(47,140,255,.4);transition:.3s}
+.step h5{font-size:16px;font-weight:700;line-height:1.5}
+.step:hover .c,.step.on .c{background:radial-gradient(circle at 35% 30%,var(--gold2),#b86b00);border-color:var(--gold2);box-shadow:0 0 28px rgba(255,185,56,.55);transform:scale(1.08);color:#1a0d00}
+.step.on h5{color:var(--gold2)}
+.stepdetail{margin-top:26px;padding:24px 28px;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;min-height:130px}
+.stepdetail .big{font-size:64px;font-weight:900;font-family:var(--mono);background:linear-gradient(var(--gold2),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.stepdetail h4{font-size:24px;margin-bottom:6px}
+.stepdetail p{color:var(--mute);font-size:17px;line-height:1.9}
+.earthstrip{height:200px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:url(assets/earth-orbit.webp) center 40%/cover}
+.s4grid{display:grid;grid-template-columns:1.05fr 1fr;gap:40px}
+.blist{list-style:none;display:flex;flex-direction:column;gap:14px}
+.blist li{position:relative;padding-right:26px;color:#cfdcf2;font-size:17.5px;line-height:1.8}
+.blist li::before{content:"";position:absolute;right:0;top:11px;width:11px;height:11px;border-radius:3px;background:var(--blue);box-shadow:0 0 10px var(--blue);transform:rotate(45deg)}
+.bands{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;direction:ltr;justify-content:flex-end}
+.bands .chip{font-family:var(--mono);font-size:13px;transition:.25s}
+.bands .chip:hover{background:var(--gold);color:#1a0d00;border-color:var(--gold)}
+#aoiWrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 20px 60px rgba(0,0,0,.5);background:url(assets/aoi-map.webp) center/cover;height:470px;cursor:crosshair}
+#aoiWrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.aoibar{position:absolute;top:12px;right:12px;left:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.aoibar>*{pointer-events:auto}
+.aoistat{padding:8px 14px;border-radius:10px;background:rgba(3,10,26,.82);border:1px solid var(--line2);font-size:14px;display:flex;gap:14px}
+.aoistat b{color:var(--gold2);font-family:var(--mono)}
+.aoibtns{display:flex;gap:6px}
+.aoibtns button{padding:7px 12px;border-radius:9px;background:rgba(3,10,26,.82);border:1px solid var(--line2);font-size:13px;transition:.2s}
+.aoibtns button:hover{border-color:var(--gold);color:var(--gold2)}
+.aoimsg{position:absolute;bottom:12px;right:12px;left:12px;padding:9px 14px;border-radius:10px;font-size:14px;background:rgba(3,10,26,.85);border:1px solid var(--line2);transition:.3s}
+.aoimsg.ok{border-color:var(--green);color:#b8ffd9}.aoimsg.bad{border-color:var(--red);color:#ffc6cc}
+.s5grid{display:grid;grid-template-columns:1.25fr 1fr;gap:34px}
+.idx{display:flex;flex-direction:column;gap:9px}
+.idxrow{display:grid;grid-template-columns:110px 1fr 24px;align-items:center;padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:rgba(10,30,70,.45);text-align:right;transition:.25s}
+.idxrow b{font-family:var(--mono);color:var(--cyan);font-size:16px;direction:ltr;text-align:right}
+.idxrow span{font-size:16.5px;color:#d5e3fa}
+.idxrow i{font-style:normal;color:var(--mute);transition:.25s}
+.idxrow:hover{border-color:var(--line2);background:rgba(20,60,130,.45)}
+.idxrow.on{border-color:var(--gold);background:linear-gradient(270deg,rgba(255,185,56,.14),rgba(10,30,70,.5))}
+.idxrow.on b{color:var(--gold2)}.idxrow.on i{color:var(--gold);transform:translateX(-4px)}
+.formula{padding:22px 24px;margin-bottom:16px}
+.formula .lbl{font-size:13px;color:var(--mute)}
+.formula .eq{font-family:var(--mono);font-size:21px;direction:ltr;text-align:left;margin:10px 0 14px;color:#fff;line-height:1.6;min-height:68px}
+.formula .eq .b{color:var(--gold2)}
+.spec{display:flex;gap:4px;direction:ltr;height:46px;align-items:flex-end}
+.spec div{flex:1;border-radius:5px 5px 2px 2px;opacity:.28;transition:.35s;font-family:var(--mono);font-size:10.5px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
+.spec div.use{opacity:1;box-shadow:0 0 14px currentColor}
+.gate{padding:20px 24px}
+.gate h4{font-size:19px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.rng{display:grid;grid-template-columns:1fr 70px;gap:12px;align-items:center;margin:10px 0;font-size:15px;color:#cfdcf2}
+.rng output{font-family:var(--mono);color:var(--gold2);text-align:left}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--blue) var(--v,50%),rgba(150,190,255,.18) var(--v,50%));direction:ltr;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--gold2);border:3px solid #6b3d00;box-shadow:0 0 12px var(--gold);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--gold2);border:3px solid #6b3d00;cursor:pointer}
+.badge{padding:4px 12px;border-radius:999px;font-size:13.5px;font-weight:700;transition:.3s}
+.badge.ok{background:rgba(59,224,140,.15);color:var(--green);border:1px solid rgba(59,224,140,.5)}
+.badge.bad{background:rgba(255,93,108,.15);color:var(--red);border:1px solid rgba(255,93,108,.5)}
+.pre{padding:16px 22px;margin-top:14px;font-size:15px;color:var(--mute);line-height:1.9}.pre b{color:#fff}
+.s6grid{display:grid;grid-template-columns:1.1fr 1fr;gap:36px}
+.chartbox{padding:20px 22px}
+.chartbox svg{width:100%;height:auto;display:block;direction:ltr;max-height:200px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px;vertical-align:-1px}
+.qs{padding:12px 18px;margin-top:10px}
+.qs h4{font-size:18px;margin-bottom:8px;color:var(--gold2)}
+.qlist{display:flex;flex-direction:column;gap:6px}
+.qlist button{text-align:right;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(10,30,70,.4);font-size:15px;color:#d5e3fa;transition:.25s}
+.qlist button:hover,.qlist button.on{border-color:var(--gold);color:var(--gold2)}
+.flow{display:grid;grid-template-columns:1fr 34px 1.2fr 34px 1fr 34px 1fr;align-items:stretch;margin-bottom:20px}
+.flow .node{padding:16px 18px;font-size:15px;color:var(--mute);line-height:1.8;transition:.3s}
+.flow .node h5{color:#fff;font-size:17px;margin-bottom:4px}
+.flow .node:hover{border-color:var(--cyan);transform:translateY(-4px)}
+.flow .arr{display:grid;place-items:center;color:var(--gold);font-size:22px;animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35;transform:translateX(-4px)}}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;margin-top:8px;direction:ltr}
+.seg button{padding:6px 12px;font-size:13px;font-family:var(--mono);transition:.25s}
+.seg button.on{background:var(--gold);color:#1a0d00}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.two .panel{padding:16px 20px}.two h5{font-size:17px;margin-bottom:6px}.two p{color:var(--mute);font-size:15.5px;line-height:1.8}
+.s8grid{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
+.eqbig{font-family:var(--mono);font-size:27px;white-space:nowrap;font-weight:700;direction:ltr;text-align:center;padding:20px;margin-bottom:22px}
+.eqbig .w{color:var(--cyan);transition:.3s}.eqbig .w.hl{color:var(--gold2);text-shadow:0 0 14px var(--gold)}
+.donutwrap{display:grid;grid-template-columns:300px 1fr;gap:26px;align-items:center;padding:26px}
+#donut{width:300px;height:300px;position:relative}
+#donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+#donut .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+#donut .ctr b{font-size:72px;font-weight:900;line-height:1;background:linear-gradient(var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+#donut .ctr small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.comp{display:flex;flex-direction:column;gap:10px}
+.comp .row{display:grid;grid-template-columns:14px 1fr 40px;gap:10px;align-items:center;font-size:15px}
+.comp .row .sw{width:14px;height:14px;border-radius:4px}
+.comp .row .wt{font-family:var(--mono);color:var(--mute);text-align:left}
+.comp input{grid-column:2/4}
+.s9grid{display:grid;grid-template-columns:1fr 1.05fr;gap:36px}
+.outs{display:flex;flex-direction:column;gap:12px}
+.out{padding:16px 20px;text-align:right;transition:.25s;width:100%}
+.out h4{font-size:18px;display:flex;justify-content:space-between}
+.out h4 span{font-family:var(--mono);font-size:12px;color:var(--cyan)}
+.out p{color:var(--mute);font-size:15px;margin-top:3px}
+.out:hover,.out.on{border-color:var(--gold);transform:translateX(-5px)}
+.code{font-family:var(--mono);font-size:13.5px;direction:ltr;text-align:left;white-space:pre;padding:16px 18px;border-radius:12px;background:rgba(0,4,14,.75);border:1px solid var(--line);color:#a9c8f5;line-height:1.65;overflow:hidden;min-height:200px}
+.code .k{color:var(--gold2)}.code .s{color:#7ef0b8}.code .n{color:#ff9fd8}
+.toggle{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.toggle button{padding:9px 22px;font-size:16px;font-weight:700;transition:.3s;color:var(--mute)}
+.toggle button.on{background:rgba(47,140,255,.2);color:#fff}
+.toggle button.on.can{background:rgba(59,224,140,.18);color:var(--green)}
+.toggle button.on.cant{background:rgba(255,93,108,.18);color:var(--red)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.col{padding:22px 26px;transition:.4s}
+.col h4{font-size:22px;margin-bottom:14px}
+.col.can h4{color:var(--green)}.col.cant h4{color:var(--red)}
+.col ul{list-style:none;display:flex;flex-direction:column;gap:12px}
+.col li{font-size:17px;line-height:1.75;color:#d5e3fa;padding-right:24px;position:relative}
+.col li::before{position:absolute;right:0;top:0;font-weight:900}
+.col.can li::before{content:"✓";color:var(--green)}.col.cant li::before{content:"✕";color:var(--red)}
+.col.dim{opacity:.25;filter:grayscale(.8);transform:scale(.97)}
+.warn{margin-top:20px;padding:16px 22px;border-color:rgba(255,185,56,.45);background:rgba(255,185,56,.07);font-size:16.5px;color:#f4e3bd;line-height:1.9}
+.warn b{color:var(--gold2)}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+.vcard{padding:18px 22px;transition:.3s}
+.vcard:hover{border-color:var(--gold);transform:translateY(-4px)}
+.vcard .v{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--cyan)}
+.vcard:first-child .v{color:var(--gold2)}
+.vcard .dt{font-size:13px;color:var(--mute);margin-bottom:8px}
+.vcard p{font-size:15px;color:#cfdcf2;line-height:1.8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+.stat{padding:16px;text-align:center}
+.stat b{display:block;font-size:46px;font-weight:900;line-height:1.1;background:linear-gradient(var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{color:var(--mute);font-size:15px}
+.s12grid{display:grid;grid-template-columns:1.2fr 1fr;gap:36px}
+.nx{padding:20px 24px;margin-bottom:14px;display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:center;transition:.3s}
+.nx:hover{border-color:var(--gold);transform:translateX(-6px)}
+.nx .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,185,56,.25),rgba(47,140,255,.25));border:1px solid var(--line2)}
+.nx .ic svg{width:26px;height:26px;stroke:var(--gold2);fill:none;stroke-width:1.8}
+.nx h4{font-size:20px;margin-bottom:4px}.nx p{color:var(--mute);font-size:15.5px;line-height:1.8}
+#s13 .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center;height:100%}
+#s13 .poster{border-radius:16px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(47,140,255,.2)}
+#s13 .right{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+#s13 .right .bigsig{width:520px;filter:drop-shadow(0 0 26px rgba(47,140,255,.45))}
+#s13 .logos{display:flex;justify-content:center;align-items:center;gap:6px}
+#s13 .logos img{width:120px;height:120px;transition:.5s}
+#s13 .logos img.main{width:160px;height:160px;animation:spin 50s linear infinite}
+#s13 .logos img:not(.main):hover{transform:scale(1.15) rotate(-8deg)}
+#s13 .tag{font-size:24px;font-weight:800;line-height:1.7}#s13 .tag span{color:var(--gold2)}
+#s13 .salar{width:360px;margin-top:4px}
+.cta{display:inline-flex;gap:10px;align-items:center;padding:12px 22px;border-radius:12px;background:linear-gradient(90deg,var(--gold),#e48a00);color:#1a0d00;font-weight:800;text-decoration:none;box-shadow:0 10px 30px rgba(255,185,56,.25);transition:.25s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(255,185,56,.4)}
+body.flowmode{overflow-x:hidden;overflow-y:auto}
+body.flowmode #viewport{position:relative;display:block}
+body.flowmode #stage{width:100%;height:auto;transform:none!important}
+body.flowmode .slide{position:relative;opacity:1;visibility:visible;transform:none!important;padding:84px 18px 70px;border-radius:0;min-height:100svh}
+body.flowmode .slide::before{border-radius:0;border-width:0 0 1px}
+body.flowmode .slide .rv{opacity:1;transform:none}
+body.flowmode h2.title{font-size:28px}
+body.flowmode .s2grid,body.flowmode .s4grid,body.flowmode .s5grid,body.flowmode .s6grid,body.flowmode .s8grid,body.flowmode .s9grid,body.flowmode .s12grid,body.flowmode #s13 .wrap,body.flowmode .cols,body.flowmode .two,body.flowmode .tl{grid-template-columns:1fr}
+body.flowmode .pipe{grid-template-columns:repeat(4,1fr);row-gap:18px}
+body.flowmode .pipe .line{display:none}
+body.flowmode .stats{grid-template-columns:repeat(2,1fr)}
+body.flowmode .flow{grid-template-columns:1fr}
+body.flowmode .flow .arr{transform:rotate(-90deg);height:30px;animation:none}
+body.flowmode .donutwrap{grid-template-columns:1fr;justify-items:center}
+body.flowmode #donut{width:240px;height:240px}
+body.flowmode .eqbig{font-size:17px;white-space:normal}
+body.flowmode #s1{min-height:100svh}
+body.flowmode #s1 .content{position:relative;right:auto;width:auto;padding:110px 20px 180px;min-height:100svh}
+body.flowmode #s1 .bigsig{width:100%;margin:0}
+body.flowmode #s1 h1{font-size:28px}
+body.flowmode #s1 .orbit{left:50%;transform:translateX(-50%);bottom:30px}
+body.flowmode #s1 .orbit img{width:88px;height:88px}
+body.flowmode #s1 .scan{opacity:.25}
+body.flowmode #s1 .by{flex-wrap:wrap;gap:8px}
+body.flowmode #s1 .by img{height:52px;max-width:100%}
+body.flowmode #s13 .right .bigsig,body.flowmode #s13 .salar{width:90%}
+body.flowmode #aoiWrap{height:360px}
+body.flowmode .sfoot{left:18px;right:18px}
+body.flowmode #navbar,body.flowmode .hint{display:none}
+body.flowmode .brand .sg{height:24px}
+body.flowmode .stepdetail{grid-template-columns:1fr}
+body.flowmode .idxrow{grid-template-columns:90px 1fr 20px}
+body.flowmode .code{font-size:11px;white-space:pre-wrap}
+body.flowmode .imgcard img{height:auto!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas><div class="vignette"></div>
+<div id="progress"></div>
+<header id="topbar">
+  <a class="brand" href="#1" aria-label="بازگشت به ابتدا"><img class="ml" src="assets/main-logo.webp" alt="لوگوی سالار فرزانه"><img class="sg" src="assets/salisurfx-signature.webp" alt="SaliSurf-X"></a>
+  <div class="tools">
+    <button class="ibtn" id="btnOv" title="نمای کلی اسلایدها (O)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+    <button class="ibtn" id="btnFs" title="تمام‌صفحه (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</header>
+<main id="viewport"><div id="stage">
+
+<section class="slide" id="s1" data-title="هوش زمین‌مکانی، فراتر از نقشه">
+  <div class="bg"></div><div class="scan"></div>
+  <div class="content">
+    <div class="ver rv">پرزنت پروژه · نسخه <span class="ltr">1.2.0</span></div>
+    <img class="bigsig rv" src="assets/salisurfx-signature.webp" alt="SaliSurf-X">
+    <h1 class="rv">هوش زمین‌مکانی، فراتر از نقشه</h1>
+    <p class="sub rv">از داده‌های ماهواره‌ای تا تحلیل هوشمند تغییرات سطح زمین</p>
+    <a class="gh rv" href="https://github.com/SaliSalvia/SaliSubSurf-X" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z"/></svg><span class="ltr">github.com/SaliSalvia/Sal-Subsurf</span></a>
+    <div class="by rv"><span>طراحی و توسعه</span><img src="assets/salar.webp" alt="امضای Salar Farzaneh"></div>
+  </div>
+  <div class="orbit"><img src="assets/logo-earth.webp" alt="لوگوی پروژه — زمین و ماهواره"><img src="assets/logo-subsurface.webp" alt="لوگوی پروژه — زیرسطح"><img src="assets/logo-terrain.webp" alt="لوگوی پروژه — ناهمواری"></div>
+</section>
+
+<section class="slide" id="s2" data-title="SaliSurf-X چیست؟">
+  <div class="kicker rv"><b>۰۱</b> معرفی</div>
+  <h2 class="title rv"><img class="sig" src="assets/salisurfx-signature.webp" alt="SaliSurf-X" style="height:1.4em"> چیست؟</h2>
+  <div class="s2grid">
+    <div>
+      <p class="p rv" style="margin-bottom:22px">یک محیط تحلیل زمین‌مکانی مبتنی بر اندروید و موتور پردازش داده‌های ماهواره‌ای. کاربر محدوده‌ای را روی نقشه می‌کشد و سیستم، <b style="color:var(--cyan)">شواهد تغییرات سطح زمین</b> را از تصاویر <span class="ltr">Sentinel-2</span> استخراج و به‌صورت نقشه و گزارش ارائه می‌کند.</p>
+      <div class="panel layer rv d1"><h4>اپلیکیشن اندروید <span class="ltr">Kotlin · Jetpack Compose · MapLibre</span></h4><p>نقشه، ترسیم و اعتبارسنجی محدوده (۳ تا ۱۰ رأس) با رابط فارسی راست‌به‌چپ.</p></div>
+      <div class="panel layer rv d2"><h4>موتور پردازش <span class="ltr">Python · FastAPI · NumPy</span></h4><p>دریافت داده، شاخص‌های طیفی، تحلیل چندزمانه و تلفیق شواهد.</p></div>
+      <div class="panel layer rv d3"><h4>منابع داده <span class="ltr">Copernicus · Sentinel-2 L2A · AWS Terrain Tiles</span></h4><p>تصاویر چندطیفی ماهواره‌ای و مدل ارتفاعی زمین.</p></div>
+    </div>
+    <div class="rv d2"><div class="imgcard"><img class="zoomable" src="assets/satellite.webp" alt="تصویر مفهومی ماهواره Sentinel-2" style="width:100%;height:420px;object-fit:cover"></div><div class="caption">تصویر مفهومی ماهواره <span class="ltr">Sentinel-2 (ESA)</span></div></div>
+  </div>
+</section>
+
+<section class="slide" id="s3" data-title="از انتخاب محدوده تا نقشه شواهد">
+  <div class="kicker rv"><b>۰۲</b> روند کار</div>
+  <h2 class="title rv">از انتخاب محدوده تا <em>نقشه شواهد</em></h2>
+  <div class="earthstrip rv"></div>
+  <div class="pipe rv d2" id="pipe"><div class="line"><i></i></div></div>
+  <div class="panel stepdetail rv d3"><div class="big" id="sdN">۱</div><div><h4 id="sdT"></h4><p id="sdP"></p></div></div>
+</section>
+
+<section class="slide" id="s4" data-title="انتخاب محدوده و دریافت داده">
+  <div class="kicker rv"><b>۰۳</b> محدوده و داده</div>
+  <h2 class="title rv">انتخاب محدوده و <em>دریافت داده</em></h2>
+  <div class="s4grid">
+    <div>
+      <ul class="blist rv">
+        <li>ترسیم چندضلعی با ۳ تا ۱۰ رأس، بازگردانی (<span class="ltr">undo</span>)، پاک‌کردن و برآورد زنده مساحت ژئودزیک</li>
+        <li>اعتبارسنجی آفلاین در اپ و اعتبارسنجی سخت‌گیرانه در سرور، شامل تشخیص خودتقاطعی</li>
+        <li>جست‌وجوی کاتالوگ <span class="ltr">Sentinel-2 L2A</span> از <span class="ltr">Copernicus</span> همراه با فیلتر پوشش ابر</li>
+        <li>دریافت پشته ۸ باندی هر تاریخ فقط برای کادر محدوده، نه کل صحنه</li>
+      </ul>
+      <div class="bands rv d4"><span class="chip">B02</span><span class="chip">B03</span><span class="chip">B04</span><span class="chip">B08</span><span class="chip">B11</span><span class="chip">B12</span><span class="chip">SCL</span><span class="chip">dataMask</span></div>
+    </div>
+    <div class="rv d2">
+      <div id="aoiWrap"><canvas id="aoi"></canvas>
+        <div class="aoibar"><div class="aoistat">رأس‌ها: <b id="aoiV">۰</b> مساحت: <b id="aoiA">—</b></div><div class="aoibtns"><button id="aoiUndo">بازگردانی</button><button id="aoiClear">پاک‌کردن</button></div></div>
+        <div class="aoimsg" id="aoiMsg"></div></div>
+      <div class="caption">تصویر مفهومی: ترسیم محدوده مطالعاتی روی تصویر ماهواره‌ای. مساحت نمایشی، تخمینی و فقط برای نمایش رفتار ابزار است.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s5" data-title="هفت شاخص طیفی از هر پیکسل">
+  <div class="kicker rv"><b>۰۴</b> پردازش تصاویر</div>
+  <h2 class="title rv">هفت شاخص طیفی <em>از هر پیکسل</em></h2>
+  <div class="s5grid">
+    <div class="idx rv d1" id="idxList"></div>
+    <div class="rv d2">
+      <div class="panel formula"><div class="lbl">فرمول شاخص انتخاب‌شده · باندهای <span class="ltr">Sentinel-2</span></div><div class="eq" id="eq"></div><div class="spec" id="spec"></div></div>
+      <div class="panel gate">
+        <h4>دروازه کیفیت <span class="badge ok" id="gateB">تحلیل انجام می‌شود</span></h4>
+        <div class="rng"><span>پیکسل معتبر در صحنه</span><output id="gPo">۷۰٪</output><input type="range" id="gP" min="0" max="100" value="70" style="grid-column:1/3"></div>
+        <div class="rng"><span>تعداد صحنه‌های معتبر</span><output id="gSo">۶</output><input type="range" id="gS" min="0" max="12" value="6" style="grid-column:1/3"></div>
+        <div class="caption" style="margin-top:2px">حداقل ٪۵۵ پیکسل معتبر در هر صحنه و دست‌کم ۴ صحنه (پیش‌فرض)، وگرنه تحلیل انجام نمی‌شود.</div>
+      </div>
+      <div class="panel pre"><b>پیش‌پردازش:</b> هماهنگ‌سازی بازتاب (<span class="ltr">baseline 4.0</span>) و ماسک ابر، سایه و برف بر پایه باند <span class="ltr">SCL</span>. مقادیر نامعتبر <span class="ltr">NaN</span> می‌شوند.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s6" data-title="قدرت اصلی: مقایسه در طول زمان">
+  <div class="kicker rv"><b>۰۵</b> تحلیل چندزمانه</div>
+  <h2 class="title rv">قدرت اصلی: <em>مقایسه در طول زمان</em></h2>
+  <div class="s6grid">
+    <div class="rv d1"><div class="imgcard"><img class="zoomable" src="assets/ndmi.webp" alt="شاخص رطوبت NDMI در دو تاریخ" style="width:100%;height:440px;object-fit:cover"></div>
+      <div class="caption">نمونه برای توضیح مفهوم: شاخص رطوبت <span class="ltr">NDMI</span> در ۲۲ ژوئن و ۲ ژوئیه ۲۰۲۵. منبع: <span class="ltr">Copernicus Sentinel-2</span>. این تصویر خروجی نرم‌افزار نیست.</div></div>
+    <div class="rv d2">
+      <div class="panel chartbox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:17px">آستانه امتیاز <span class="ltr">z</span> (median / MAD)</b><span class="mono" style="color:var(--gold2)" id="zo"></span></div>
+        <input type="range" id="zk" min="10" max="40" value="25">
+        <svg id="ts" viewBox="0 0 560 230"></svg>
+        <div class="legend"><span><i style="background:rgba(47,140,255,.35)"></i>بازه median ± k·MAD</span><span><i style="background:var(--cyan)"></i>مشاهده عادی</span><span><i style="background:var(--gold)"></i>ناهنجاری</span><span id="trend" class="mono ltr"></span></div>
+      </div>
+      <div class="panel qs"><h4>نمونه پرسش‌ها</h4><div class="qlist" id="qlist">
+        <button data-s="0">آیا پوشش گیاهی نسبت به دوره پایه تغییر کرده؟</button>
+        <button data-s="1">آیا کاهش رطوبت در چند تاریخ تکرار شده؟</button>
+        <button data-s="2">آیا خاک و پوشش گیاهی هم‌جهت تغییر کرده‌اند؟</button></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s7" data-title="شناسایی الگوهای غیرعادی بدون برچسب">
+  <div class="kicker rv"><b>۰۶</b> تحلیل هوشمند</div>
+  <h2 class="title rv">شناسایی الگوهای غیرعادی <em>بدون برچسب</em></h2>
+  <div class="flow rv d1">
+    <div class="panel node"><h5>سری زمانی هر پیکسل</h5>مقادیر ۷ شاخص در همه تاریخ‌های معتبر</div>
+    <div class="arr">◄</div>
+    <div class="panel node"><h5>مدل بدون‌ناظر</h5><span id="mdlTxt"></span><br><div class="seg"><button class="on" data-m="0">Robust PCA</button><button data-m="1">Autoencoder</button></div></div>
+    <div class="arr">◄</div>
+    <div class="panel node"><h5>خطای بازسازی</h5>تبدیل به صدک (<span class="ltr">percentile</span>) برای هر پیکسل</div>
+    <div class="arr">◄</div>
+    <div class="panel node"><h5>مؤلفه <span class="ltr">A</span></h5>یکی از پنج ورودی تلفیق شواهد با وزن ۲۰</div>
+  </div>
+  <div class="two rv d2">
+    <div class="panel"><h5 style="color:var(--green)">چه چیزی می‌سنجد؟</h5><p>میزان غیرعادی‌بودن الگوی طیفی–زمانی یک پیکسل نسبت به بقیه محدوده.</p></div>
+    <div class="panel"><h5 style="color:var(--red)">چه چیزی نمی‌گوید؟</h5><p>نوع یا علت پدیده را مشخص نمی‌کند. خروجی، اولویت‌بندی برای بررسی بیشتر است.</p></div>
+  </div>
+  <div class="panel rv d3" style="padding:16px 22px;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:center">
+    <div><h5 style="font-size:17px">نمای مفهومی یک پیکسل</h5><p class="caption" style="font-size:14px">سری زمانی یک شاخص. نوار آبی، بازه <span class="ltr">median ± MAD</span> است و سه نقطه اخیر از آن فاصله گرفته‌اند.</p></div>
+    <svg id="px" viewBox="0 0 900 130" style="width:100%;direction:ltr"></svg>
+  </div>
+</section>
+
+<section class="slide" id="s8" data-title="پنج مؤلفه، یک امتیاز ۰ تا ۱۰۰">
+  <div class="kicker rv"><b>۰۷</b> تلفیق شواهد</div>
+  <h2 class="title rv">پنج مؤلفه، <em>یک امتیاز</em> ۰ تا ۱۰۰</h2>
+  <div class="s8grid">
+    <div class="rv d1">
+      <div class="panel eqbig" id="eqbig">S = <span class="w" data-k="M">25M</span> + <span class="w" data-k="V">20V</span> + <span class="w" data-k="B">15B</span> + <span class="w" data-k="P">20P</span> + <span class="w" data-k="A">20A</span></div>
+      <ul class="blist">
+        <li>هر مؤلفه پس از نرمال‌سازی در بازه ۰ تا ۱ قرار می‌گیرد و خروجی در مقیاس ۰ تا ۱۰۰ گزارش می‌شود.</li>
+        <li>کلاس‌های <b style="color:var(--cyan)">انسجام</b> و <b style="color:var(--cyan)">اطمینان</b> کنار امتیاز گزارش می‌شوند.</li>
+        <li>ناحیه‌های هم‌بند (۸ همسایگی، حداقل ۹ پیکسل) به چندضلعی <span class="ltr">GeoJSON</span> با مساحت ژئودزیک تبدیل می‌شوند.</li>
+      </ul>
+    </div>
+    <div class="panel donutwrap rv d2">
+      <div id="donut"><svg viewBox="0 0 42 42" id="dsv"></svg><div class="ctr"><div><b id="sVal">۱۰۰</b><small>امتیاز شواهد</small></div></div></div>
+      <div><div class="comp" id="comp"></div><p class="caption">لغزنده‌ها را جابه‌جا کنید تا ببینید هر مؤلفه نرمال‌شده چطور روی امتیاز نهایی اثر می‌گذارد.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s9" data-title="نقشه، داده مکانی و گزارش قابل استفاده">
+  <div class="kicker rv"><b>۰۸</b> خروجی‌ها</div>
+  <h2 class="title rv">نقشه، داده مکانی و <em>گزارش قابل استفاده</em></h2>
+  <div class="s9grid">
+    <div class="outs rv d1">
+      <button class="panel out on" data-o="0"><h4>تصاویر PNG <span>.png</span></h4><p>نقشه امتیاز، همپوشانی (<span class="ltr">overlay</span>) و شواهد</p></button>
+      <button class="panel out" data-o="1"><h4>سه GeoTIFF <span>EPSG:4326</span></h4><p>در سامانه مختصات <span class="ltr">EPSG:4326</span></p></button>
+      <button class="panel out" data-o="2"><h4>تشخیص‌ها با GeoJSON <span>.geojson</span></h4><p>چندضلعی، مساحت ژئودزیک، امتیاز، تداوم، انسجام و اطمینان</p></button>
+      <button class="panel out" data-o="3"><h4>گزارش JSON <span>report.json</span></h4><p>سری زمانی و گزارش کامل هر <span class="ltr">job</span></p></button>
+    </div>
+    <div class="rv d2">
+      <div class="imgcard"><img class="zoomable" src="assets/outputs.webp" alt="تصویر مفهومی از لایه‌های داده و خروجی‌ها" style="width:100%;height:260px;object-fit:cover"></div>
+      <div class="code" id="code" style="margin-top:14px"></div>
+      <p class="caption">همچنین: مدیر <span class="ltr">job</span> ناهمگام با نمایش مراحل پیشرفت، کنسول مرورگر <span class="ltr">/deep-console</span> و حالت <span class="ltr">selftest</span> روی داده مصنوعی، بدون نیاز به حساب <span class="ltr">Copernicus</span>. نمونه کد بالا ساختار نمایشی است.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="s10" data-title="چه چیزی را نشان می‌دهد، چه چیزی را نه">
+  <div class="kicker rv"><b>۰۹</b> صداقت علمی</div>
+  <h2 class="title rv">چه چیزی را نشان می‌دهد، <em>چه چیزی را نه</em></h2>
+  <div class="toggle rv d1"><button class="on" data-t="all">هر دو</button><button class="can" data-t="can">می‌تواند</button><button class="cant" data-t="cant">نمی‌تواند</button></div>
+  <div class="cols rv d2">
+    <div class="panel col can"><h4>می‌تواند</h4><ul>
+      <li>شاخص‌های طیفی سطح و تغییرات چندتاریخی را تحلیل کند</li>
+      <li>ناهنجاری‌های آماری در داده‌های سطحی را برجسته کند</li>
+      <li>برای اولویت‌بندی بررسی میدانی کمک کند</li>
+      <li>منشأ داده هر مشاهده (ارائه‌دهنده، شناسه محصول، زمان) را نگه دارد</li></ul></div>
+    <div class="panel col cant"><h4>نمی‌تواند</h4><ul>
+      <li>فلز، تونل، حفره یا فضای زیرزمینی را مستقیم تشخیص دهد</li>
+      <li>عمق یا نوع شیء مدفون را تخمین بزند</li>
+      <li>احتمال وجود شیء مدفون را اعلام کند</li></ul></div>
+  </div>
+  <div class="panel warn rv d3">امتیاز نهایی، <b>امتیاز شواهد تغییرات سطحی</b> است. تأیید میدانی نیازمند روش‌های زمینی مناسب مانند <span class="ltr">EMI</span>، مغناطیس‌سنجی یا <span class="ltr">GPR</span> است.</div>
+</section>
+
+<section class="slide" id="s11" data-title="نسخه 1.2.0 و زیرساخت انتشار">
+  <div class="kicker rv"><b>۱۰</b> وضعیت مهندسی</div>
+  <h2 class="title rv">نسخه <span class="g ltr">1.2.0</span> و زیرساخت انتشار</h2>
+  <div class="tl rv d1">
+    <div class="panel vcard"><div class="v">1.2.0</div><div class="dt">۷ نوامبر ۲۰۲۶</div><p>خط لوله پردازش عمیق چندزمانه، <span class="ltr">job</span> ناهمگام، کنسول مرورگر و مستند ریاضی</p></div>
+    <div class="panel vcard"><div class="v">1.1.0</div><div class="dt">۷ نوامبر ۲۰۲۶</div><p><span class="ltr">Gradle wrapper</span>، تست واحد در <span class="ltr">CI</span>، <span class="ltr">Dockerfile</span>، اسکریپت امضای <span class="ltr">release</span> و راهنمای فارسی</p></div>
+    <div class="panel vcard"><div class="v">1.0.0</div><div class="dt">۷ نوامبر ۲۰۲۶</div><p>اپ اندروید، ترسیم محدوده، <span class="ltr">API</span> اعتبارسنجی، جست‌وجوی کاتالوگ و امتیاز ناهنجاری ناهمواری</p></div>
+  </div>
+  <div class="stats rv d2">
+    <div class="panel stat"><b data-count="50">۵۰</b><span>تست بک‌اند</span></div>
+    <div class="panel stat"><b data-count="7">۷</b><span>شاخص طیفی</span></div>
+    <div class="panel stat"><b data-count="5">۵</b><span>مؤلفه تلفیق شواهد</span></div>
+    <div class="panel stat"><b data-count="3">۳</b><span>خروجی GeoTIFF</span></div>
+  </div>
+  <ul class="blist rv d3">
+    <li><span class="ltr">CI</span> با <span class="ltr">GitHub Actions</span>: ساخت <span class="ltr">APK</span> (<span class="ltr">debug</span> و <span class="ltr">release</span>) و اجرای تست‌ها</li>
+    <li>امضای <span class="ltr">release</span> با <span class="ltr">GitHub Secrets</span> و <span class="ltr">Dockerfile</span> همراه <span class="ltr">health check</span> برای بک‌اند</li>
+    <li>رابط فارسی راست‌به‌چپ و راهنمای فارسی راه‌اندازی</li>
+  </ul>
+  <p class="caption">منبع اعداد: <span class="ltr">Changelog</span> مخزن. اجرای مستقل تست‌ها در این پرزنت انجام نشده است.</p>
+</section>
+
+<section class="slide" id="s12" data-title="محدودیت‌ها و مسیر توسعه">
+  <div class="kicker rv"><b>۱۱</b> گام‌های بعدی</div>
+  <h2 class="title rv">محدودیت‌ها و <em>مسیر توسعه</em></h2>
+  <div class="s12grid">
+    <div>
+      <div class="panel nx rv d1"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div><div><h4>اعتبارسنجی مستقل</h4><p>سنجش خروجی‌ها با داده میدانی و مناطق دارای برچسب معتبر.</p></div></div>
+      <div class="panel nx rv d2"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="5" rx="1"/><path d="M7 20h10"/></svg></div><div><h4>مقیاس‌پذیری</h4><p>برای سرویس پرترافیک: صف پایدار، چند <span class="ltr">worker</span> و مدیریت ذخیره‌سازی.</p></div></div>
+      <div class="panel nx rv d3"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 18c3-6 5-9 8-9s5 3 8 9"/><circle cx="12" cy="5" r="2"/></svg></div><div><h4>گسترش منابع داده</h4><p><span class="ltr">Sentinel-1 SAR</span> و داده‌های حرارتی. این موارد در نسخه فعلی متصل نیستند.</p></div></div>
+    </div>
+    <div class="rv d2"><div class="imgcard"><img class="zoomable" src="assets/interferogram.webp" alt="نمونه فاز تداخل‌سنجی Sentinel-1" style="width:100%;height:420px;object-fit:cover"></div>
+      <div class="caption">نمونه فاز تداخل‌سنجی <span class="ltr">Sentinel-1 (ESA, Copernicus)</span>. فقط برای نمایش جهت آینده؛ در نسخه ۱.۲.۰ متصل نیست.</div></div>
+  </div>
+</section>
+
+<section class="slide" id="s13" data-title="داده را ببین؛ الگو را تحلیل کن">
+  <div class="wrap">
+    <div class="rv"><div class="poster"><img class="zoomable" src="assets/infographic.webp" alt="پوستر SaliSurf-X"></div><div class="caption">برای بزرگ‌نمایی روی پوستر کلیک کنید.</div></div>
+    <div class="right">
+      <img class="bigsig rv d1" src="assets/salisurfx-signature.webp" alt="SaliSurf-X">
+      <div class="tag rv d2">داده را ببین؛ <span>الگو را تحلیل کن</span><br>تصمیم آگاهانه بگیر</div>
+      <div class="logos rv d3"><img src="assets/logo-terrain.webp" alt="لوگوی پروژه"><img class="main" src="assets/main-logo.webp" alt="لوگوی اصلی سالار فرزانه"><img src="assets/logo-subsurface.webp" alt="لوگوی پروژه"></div>
+      <img class="salar rv d4" src="assets/salar.webp" alt="امضای Salar Farzaneh">
+      <a class="cta rv d5" href="https://github.com/SaliSalvia/SaliSubSurf-X" target="_blank" rel="noopener">مشاهده مخزن در گیت‌هاب ←</a>
+    </div>
+  </div>
+</section>
+
+</div></main>
+<nav id="navbar">
+  <button class="ibtn" id="btnPrev" title="قبلی"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div id="dots"></div>
+  <button class="ibtn" id="btnNext" title="بعدی"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+</nav>
+<div class="hint"><kbd>←</kbd><kbd>→</kbd> جابه‌جایی · <kbd>O</kbd> نمای کلی · <kbd>F</kbd> تمام‌صفحه</div>
+<div id="overview"><h3><img src="assets/salisurfx-signature.webp" alt="SaliSurf-X" style="height:40px"> فهرست اسلایدها</h3><div id="ovgrid"></div></div>
+<div id="lightbox"><img alt=""></div>
+<script>
+(()=>{
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const slides=$$('.slide'),N=slides.length;let cur=0;
+const isFlow=()=>document.body.classList.contains('flowmode');
+slides.forEach((s,i)=>{if(!i)return;const f=document.createElement('div');f.className='sfoot';f.innerHTML=`<img src="assets/salisurfx-signature.webp" alt="SaliSurf-X"><span>${fa(i+1)} / ${fa(N)}</span>`;s.appendChild(f)});
+const dots=$('#dots'),ov=$('#ovgrid');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.title=s.dataset.title;b.setAttribute('aria-label',s.dataset.title);b.onclick=()=>go(i);dots.appendChild(b);
+  const c=document.createElement('button');c.className='ovc';c.innerHTML=`<span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${s.dataset.title}</span>`;c.onclick=()=>{toggleOv(false);go(i)};ov.appendChild(c)});
+const stage=$('#stage');
+function layout(){const w=innerWidth,h=innerHeight,flow=w<900||w/h<1.05;document.body.classList.toggle('flowmode',flow);stage.style.transform=flow?'':`scale(${Math.min(w/1480,h/860)})`}
+addEventListener('resize',layout);layout();
+const hooks={};
+function go(i,fromHash){i=Math.max(0,Math.min(N-1,i));
+  if(isFlow()){slides[i].scrollIntoView({behavior:'smooth'});cur=i;mark();return}
+  slides.forEach((s,k)=>{s.classList.toggle('active',k===i);s.classList.toggle('prev',k<i)});cur=i;mark();
+  if(!fromHash)history.replaceState(null,'','#'+(i+1));hooks[slides[i].id]&&hooks[slides[i].id]()}
+function mark(){$$('#dots button').forEach((d,k)=>d.classList.toggle('on',k===cur));$$('.ovc').forEach((d,k)=>d.classList.toggle('cur',k===cur));$('#progress').style.width=((cur+1)/N*100)+'%'}
+const next=()=>go(cur+1),prev=()=>go(cur-1);
+$('#btnNext').onclick=next;$('#btnPrev').onclick=prev;
+const lb=$('#lightbox');
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key;
+  if(['ArrowLeft','PageDown',' '].includes(k)){e.preventDefault();next()}else if(['ArrowRight','PageUp'].includes(k)){e.preventDefault();prev()}
+  else if(k==='Home')go(0);else if(k==='End')go(N-1);else if(k.toLowerCase()==='o'||k==='خ')toggleOv();else if(k.toLowerCase()==='f'||k==='ب')fs();
+  else if(k==='Escape'){toggleOv(false);lb.classList.remove('open')}});
+let wl=0;addEventListener('wheel',e=>{if(isFlow()||$('#overview').classList.contains('open'))return;const t=Date.now();if(t-wl<900||Math.abs(e.deltaY)<25)return;wl=t;e.deltaY>0?next():prev()},{passive:true});
+let tx=null,ty=0;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{if(tx===null||isFlow())return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))dx>0?next():prev();tx=null},{passive:true});
+function toggleOv(v){$('#overview').classList.toggle('open',v)}
+$('#btnOv').onclick=()=>toggleOv();
+function fs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
+$('#btnFs').onclick=fs;
+addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1));if(n)go(n-1,true)});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&isFlow()){cur=slides.indexOf(e.target);mark();hooks[e.target.id]&&hooks[e.target.id]()}}),{threshold:.4});
+slides.forEach(s=>io.observe(s));
+$$('.zoomable').forEach(im=>im.addEventListener('click',e=>{e.stopPropagation();lb.querySelector('img').src=im.src;lb.querySelector('img').alt=im.alt;lb.classList.add('open')}));
+lb.onclick=()=>lb.classList.remove('open');
+/* stars */
+const cv=$('#stars'),cx=cv.getContext('2d');let st=[];
+function initStars(){const r=devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;st=Array.from({length:220},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.4*r+.2,p:Math.random()*6.28,s:.004+Math.random()*.02,v:.02+Math.random()*.08}))}
+function drawStars(){cx.clearRect(0,0,cv.width,cv.height);const g=cx.createRadialGradient(cv.width*.7,cv.height*.2,0,cv.width*.7,cv.height*.2,cv.width*.8);g.addColorStop(0,'rgba(30,80,180,.18)');g.addColorStop(1,'rgba(3,10,26,0)');cx.fillStyle=g;cx.fillRect(0,0,cv.width,cv.height);
+  st.forEach(s=>{s.p+=s.s;s.x-=s.v;if(s.x<0)s.x=cv.width;cx.globalAlpha=.35+.65*Math.abs(Math.sin(s.p));cx.fillStyle=s.r>1.3?'#ffd98a':'#cfe4ff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.28);cx.fill()});cx.globalAlpha=1;requestAnimationFrame(drawStars)}
+addEventListener('resize',initStars);initStars();drawStars();
+function rangeFill(r){r.style.setProperty('--v',((r.value-r.min)/(r.max-r.min)*100)+'%')}
+/* S3 */
+const steps=[
+ ['منابع داده','تصاویر Sentinel-2 L2A و مدل ارتفاعی','تصاویر چندطیفی Sentinel-2 در سطح L2A از Copernicus به‌همراه مدل ارتفاعی زمین (AWS Terrain Tiles) ورودی خام سیستم را می‌سازند.'],
+ ['انتخاب محدوده','ترسیم و اعتبارسنجی چندضلعی','کاربر روی نقشه یک چندضلعی با ۳ تا ۱۰ رأس می‌کشد؛ اعتبارسنجی در اپ و سرور، از جمله تشخیص خودتقاطعی، انجام می‌شود.'],
+ ['پردازش تصاویر','ماسک ابر و سایه، ۷ شاخص طیفی','هماهنگ‌سازی بازتاب، ماسک ابر و سایه و برف با باند SCL، و محاسبه هفت شاخص طیفی برای هر پیکسل.'],
+ ['تحلیل چندزمانه','میانه، MAD و روند Theil–Sen','امتیاز z بر پایه median / MAD نسبت به دوره پایه، پایداری ناهنجاری در پنجره اخیر و روند Theil–Sen در هر ۳۰ روز.'],
+ ['تحلیل هوشمند','Robust PCA یا Autoencoder','مدل بدون‌ناظر، الگوهای طیفی–زمانی غیرعادی را بدون نیاز به برچسب پیدا می‌کند و خطای بازسازی را به صدک تبدیل می‌کند.'],
+ ['تلفیق شواهد','امتیاز ۰ تا ۱۰۰، انسجام و اطمینان','پنج مؤلفه M، V، B، P و A با وزن‌های مشخص ترکیب می‌شوند و امتیاز ۰ تا ۱۰۰ همراه کلاس انسجام و اطمینان گزارش می‌شود.'],
+ ['نمایش نتایج','نقشه، GeoTIFF، GeoJSON و گزارش','خروجی‌ها شامل تصاویر PNG، سه GeoTIFF، تشخیص‌های GeoJSON و گزارش کامل JSON هر job هستند.']];
+const pipe=$('#pipe');let sAuto=null,sIdx=0;
+steps.forEach((s,i)=>{const d=document.createElement('button');d.className='step';d.innerHTML=`<div class="c">${fa(i+1)}</div><h5>${s[0]}</h5>`;d.onmouseenter=d.onclick=()=>{clearInterval(sAuto);setStep(i)};pipe.appendChild(d)});
+function setStep(i){sIdx=i;$$('.step').forEach((e,k)=>e.classList.toggle('on',k===i));$('#sdN').textContent=fa(i+1);$('#sdT').textContent=steps[i][0]+' — '+steps[i][1];$('#sdP').textContent=steps[i][2]}
+hooks.s3=()=>{setStep(0);clearInterval(sAuto);sAuto=setInterval(()=>{if(slides[cur].id!=='s3'){clearInterval(sAuto);return}setStep((sIdx+1)%7)},3200)};setStep(0);
+/* S4 */
+const aw=$('#aoiWrap'),ac=$('#aoi'),ax=ac.getContext('2d');let pts=[];
+function rs(){ac.width=aw.offsetWidth*2;ac.height=aw.offsetHeight*2;drawA()}
+function segX(a,b,c,d){const o=(p,q,r)=>Math.sign((q.y-p.y)*(r.x-q.x)-(q.x-p.x)*(r.y-q.y));return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b)}
+function selfX(p){const n=p.length;if(n<4)return false;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(j-i<=1||(i===0&&j===n-1))continue;if(segX(p[i],p[(i+1)%n],p[j],p[(j+1)%n]))return true}return false}
+function drawA(){const W=ac.width,H=ac.height;ax.clearRect(0,0,W,H);const P=pts.map(p=>({x:p.x*W,y:p.y*H})),bad=selfX(pts);
+  if(P.length>1){ax.beginPath();P.forEach((p,i)=>i?ax.lineTo(p.x,p.y):ax.moveTo(p.x,p.y));if(P.length>2)ax.closePath();ax.fillStyle=bad?'rgba(255,93,108,.25)':'rgba(255,185,56,.2)';if(P.length>2)ax.fill();ax.lineWidth=4;ax.strokeStyle=bad?'#ff5d6c':'#ffb938';ax.setLineDash(P.length>2?[]:[10,8]);ax.stroke();ax.setLineDash([])}
+  P.forEach((p,i)=>{ax.beginPath();ax.arc(p.x,p.y,9,0,6.28);ax.fillStyle=i===P.length-1?'#ffd77a':'#fff';ax.fill();ax.lineWidth=3;ax.strokeStyle='#6b3d00';ax.stroke()});
+  let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p.x*q.y-q.x*p.y}a=Math.abs(a)/2*120;
+  $('#aoiV').textContent=fa(pts.length);$('#aoiA').textContent=pts.length>2?fa(a.toFixed(1))+' km²':'—';
+  const m=$('#aoiMsg');m.className='aoimsg';
+  if(!pts.length)m.textContent='امتحان کنید: روی نقشه کلیک کنید تا محدوده مطالعاتی را ترسیم کنید (۳ تا ۱۰ رأس).';
+  else if(pts.length<3)m.textContent=`حداقل ۳ رأس لازم است؛ ${fa(3-pts.length)} رأس دیگر اضافه کنید.`;
+  else if(bad){m.classList.add('bad');m.textContent='✕ چندضلعی خودتقاطع است و در اعتبارسنجی رد می‌شود.'}
+  else{m.classList.add('ok');m.textContent=pts.length>=10?'✓ محدوده معتبر است. به سقف ۱۰ رأس رسیدید.':'✓ محدوده معتبر است و آماده جست‌وجوی کاتالوگ Sentinel-2.'}}
+aw.addEventListener('click',e=>{if(e.target.closest('.aoibar'))return;if(pts.length>=10)return;const r=ac.getBoundingClientRect();pts.push({x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});drawA()});
+$('#aoiUndo').onclick=e=>{e.stopPropagation();pts.pop();drawA()};$('#aoiClear').onclick=e=>{e.stopPropagation();pts=[];drawA()};
+hooks.s4=()=>setTimeout(rs,50);addEventListener('resize',rs);setTimeout(rs,300);
+/* S5 */
+const bandsDef=[['B02','#3b82f6'],['B03','#22c55e'],['B04','#ef4444'],['B08','#a855f7'],['B11','#f59e0b'],['B12','#f97316']];
+const B=x=>`<span class=b>${x}</span>`;
+const idx=[['NDVI','وضعیت پوشش گیاهی',`(${B('B08')} − ${B('B04')}) / (${B('B08')} + ${B('B04')})`,['B08','B04']],
+ ['NDWI','نشانه‌های آب سطحی',`(${B('B03')} − ${B('B08')}) / (${B('B03')} + ${B('B08')})`,['B03','B08']],
+ ['MNDWI','تغییرات مرتبط با آب و رطوبت',`(${B('B03')} − ${B('B11')}) / (${B('B03')} + ${B('B11')})`,['B03','B11']],
+ ['NDMI','رطوبت پوشش گیاهی و زمین',`(${B('B08')} − ${B('B11')}) / (${B('B08')} + ${B('B11')})`,['B08','B11']],
+ ['NBR','تغییرات پوشش و آثار اختلال',`(${B('B08')} − ${B('B12')}) / (${B('B08')} + ${B('B12')})`,['B08','B12']],
+ ['BSI','میزان نمایان‌شدن خاک',`((${B('B11')}+${B('B04')}) − (${B('B08')}+${B('B02')})) /<br>((${B('B11')}+${B('B04')}) + (${B('B08')}+${B('B02')}))`,['B11','B04','B08','B02']],
+ ['Albedo','روشنایی بازتابی سطح','α ≈ Σ wᵢ·ρᵢ <span style="color:#7f97bd;font-size:15px">(weighted sum of visible→SWIR bands)</span>',['B02','B03','B04','B08','B11','B12']]];
+const il=$('#idxList');idx.forEach((d,i)=>{const r=document.createElement('button');r.className='idxrow';r.innerHTML=`<b>${d[0]}</b><span>${d[1]}</span><i>◄</i>`;r.onmouseenter=r.onclick=()=>setIdx(i);il.appendChild(r)});
+const spec=$('#spec');bandsDef.forEach(([b,c],i)=>{const d=document.createElement('div');d.style.background=c;d.style.color=c;d.style.height=(40+i*10)+'%';d.innerHTML=`<span style="color:#fff">${b}</span>`;d.dataset.b=b;spec.appendChild(d)});
+function setIdx(i){$$('.idxrow').forEach((e,k)=>e.classList.toggle('on',k===i));$('#eq').innerHTML=`<b style="color:var(--cyan)">${idx[i][0]}</b> = ${idx[i][2]}`;$$('#spec div').forEach(d=>d.classList.toggle('use',idx[i][3].includes(d.dataset.b)))}
+setIdx(0);
+function gate(){const p=+$('#gP').value,s=+$('#gS').value;$('#gPo').textContent=fa(p)+'٪';$('#gSo').textContent=fa(s);const ok=p>=55&&s>=4,b=$('#gateB');b.className='badge '+(ok?'ok':'bad');b.textContent=ok?'تحلیل انجام می‌شود':(p<55?'پیکسل معتبر کافی نیست':'صحنه کافی نیست');rangeFill($('#gP'));rangeFill($('#gS'))}
+$('#gP').oninput=gate;$('#gS').oninput=gate;gate();
+/* S6 */
+const series=[[0.62,0.6,0.64,0.61,0.63,0.59,0.62,0.6,0.63,0.61,0.58,0.52,0.47,0.44,0.41],[0.31,0.33,0.3,0.32,0.34,0.31,0.24,0.33,0.32,0.22,0.31,0.21,0.2,0.19,0.18],[0.12,0.11,0.13,0.12,0.1,0.12,0.13,0.11,0.12,0.14,0.18,0.22,0.25,0.27,0.3]];
+let s6=0;const median=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+function drawTS(){const k=+$('#zk').value/10;$('#zo').textContent='z ≥ '+k.toFixed(1);rangeFill($('#zk'));
+  const y=series[s6],base=y.slice(0,9),med=median(base),mad=median(base.map(v=>Math.abs(v-med)))*1.4826||.01;
+  const mn=Math.min(...y,med-k*mad)-.03,mx=Math.max(...y,med+k*mad)+.03,X=i=>40+i*(500/(y.length-1)),Y=v=>200-(v-mn)/(mx-mn)*175;
+  let h=`<rect x="40" y="${Y(med+k*mad)}" width="500" height="${Y(med-k*mad)-Y(med+k*mad)}" fill="rgba(47,140,255,.22)" rx="4"/><line x1="40" x2="540" y1="${Y(med)}" y2="${Y(med)}" stroke="#3fd0ff" stroke-dasharray="5 5" opacity=".7"/>`;
+  h+=`<rect x="${X(8.5)}" y="12" width="${X(14)-X(8.5)+10}" height="196" fill="rgba(255,185,56,.06)" stroke="rgba(255,185,56,.25)" stroke-dasharray="4 4" rx="6"/><text x="${X(11.5)}" y="26" fill="#ffd77a" font-size="11" text-anchor="middle" font-family="Vazirmatn">پنجره اخیر</text><text x="${X(4)}" y="26" fill="#9db3d6" font-size="11" text-anchor="middle" font-family="Vazirmatn">دوره پایه</text>`;
+  const sl=[];for(let i=0;i<y.length;i++)for(let j=i+1;j<y.length;j++)sl.push((y[j]-y[i])/(j-i));const ts=median(sl),ic=median(y.map((v,i)=>v-ts*i));
+  h+=`<line x1="${X(0)}" y1="${Y(ic)}" x2="${X(14)}" y2="${Y(ic+ts*14)}" stroke="#ffb938" stroke-width="1.5" opacity=".55" stroke-dasharray="2 4"/><polyline fill="none" stroke="#7fb8ff" stroke-width="2" points="${y.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+  let an=0;y.forEach((v,i)=>{const z=Math.abs(v-med)/mad,a=z>=k;if(a)an++;h+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${a?7:5}" fill="${a?'#ffb938':'#3fd0ff'}" stroke="#031029" stroke-width="2"><title>z = ${z.toFixed(2)}</title></circle>`});
+  $('#ts').innerHTML=h;$('#trend').textContent=`Theil–Sen ${ts>=0?'+':''}${ts.toFixed(3)}/step · anomalies: ${an}`}
+$('#zk').oninput=drawTS;$$('#qlist button').forEach(b=>b.onclick=()=>{s6=+b.dataset.s;$$('#qlist button').forEach(x=>x.classList.toggle('on',x===b));drawTS()});
+$('#qlist button').classList.add('on');drawTS();
+/* S7 */
+const mdl=['<b class="ltr" style="color:var(--cyan)">Robust PCA</b> (پیش‌فرض): جداسازی ساختار کم‌رتبه از مؤلفه‌های پراکنده و غیرعادی','<b class="ltr" style="color:var(--cyan)">NumPy Autoencoder</b> با <span class="ltr">seed</span> ثابت و نتیجه تکرارپذیر'];
+$('#mdlTxt').innerHTML=mdl[0];$$('.seg button').forEach(b=>b.onclick=()=>{$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));$('#mdlTxt').innerHTML=mdl[+b.dataset.m]});
+(()=>{const y=[.5,.52,.48,.51,.5,.53,.49,.5,.52,.48,.5,.42,.36,.31],X=i=>30+i*65,Y=v=>115-(v-.25)/.33*100;
+ let h=`<rect x="20" y="${Y(.535)}" width="860" height="${Y(.465)-Y(.535)}" fill="rgba(47,140,255,.22)" rx="4"/><line x1="20" x2="880" y1="${Y(.5)}" y2="${Y(.5)}" stroke="#3fd0ff" stroke-dasharray="5 5" opacity=".6"/><polyline fill="none" stroke="#7fb8ff" stroke-width="2.5" points="${y.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+ y.forEach((v,i)=>{const a=i>=11;h+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${a?8:5.5}" fill="${a?'#ffb938':'#3fd0ff'}" stroke="#031029" stroke-width="2"><title>${a?'خارج از بازه':'در بازه عادی'}</title></circle>`});$('#px').innerHTML=h})();
+/* S8 */
+const comps=[['M','رطوبت',25,'#7fb2ff'],['V','پوشش گیاهی',20,'#35d0b5'],['B','نمایان‌شدن خاک',15,'#ffc94a'],['P','تداوم ناهنجاری',20,'#ff6a4d'],['A','مدل بدون‌ناظر',20,'#c79bff']];
+const vals=[1,1,1,1,1],cp=$('#comp');
+comps.forEach((c,i)=>{const r=document.createElement('div');r.className='row';r.innerHTML=`<span class="sw" style="background:${c[3]}"></span><span>${c[1]} <span class="ltr mono" style="color:var(--mute)">${c[0]}</span></span><span class="wt">${c[2]}</span><input type="range" min="0" max="100" value="100" aria-label="${c[1]}">`;
+  const inp=r.querySelector('input');rangeFill(inp);inp.oninput=()=>{vals[i]=inp.value/100;rangeFill(inp);$$('#eqbig .w').forEach(w=>w.classList.toggle('hl',w.dataset.k===c[0]));fuse()};cp.appendChild(r)});
+let shown=100;
+function fuse(){let off=0,h=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="rgba(150,190,255,.1)" stroke-width="5"/>`;
+  comps.forEach((c,i)=>{const part=Math.max(c[2]*vals[i]-.6,0);if(part>0)h+=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${c[3]}" stroke-width="5" stroke-dasharray="${part} ${100-part}" stroke-dashoffset="${-off}"/>`;off+=c[2]});
+  $('#dsv').innerHTML=h;const S=Math.round(comps.reduce((s,c,i)=>s+c[2]*vals[i],0)),st0=shown,t0=performance.now();
+  (function an(t){const p=Math.min((t-t0)/350,1);shown=Math.round(st0+(S-st0)*p);$('#sVal').textContent=fa(shown);if(p<1)requestAnimationFrame(an)})(t0)}
+fuse();hooks.s8=()=>{shown=0;fuse()};
+/* S9 */
+const codes=[`<span class=k>outputs/</span>
+ ├─ score_map.png       <span class=s># score 0–100</span>
+ ├─ overlay.png         <span class=s># overlay on base image</span>
+ └─ evidence_*.png      <span class=s># per-component maps</span>`,
+`<span class=k>gdalinfo</span> score.tif
+  Driver: GTiff
+  Size:   <span class=n>512</span> x <span class=n>448</span>
+  CRS:    <span class=s>EPSG:4326</span> (WGS 84)
+  Bands:  <span class=n>1</span>  Float32  NoData=NaN
+ + persistence.tif · coherence.tif`,
+`{ <span class=k>"type"</span>: <span class=s>"Feature"</span>,
+  <span class=k>"geometry"</span>: { <span class=k>"type"</span>: <span class=s>"Polygon"</span>, … },
+  <span class=k>"properties"</span>: {
+    <span class=k>"area_m2"</span>: <span class=n>184200</span>,
+    <span class=k>"score"</span>: <span class=n>78.4</span>,
+    <span class=k>"persistence"</span>: <span class=n>0.83</span>,
+    <span class=k>"coherence"</span>: <span class=s>"high"</span>,
+    <span class=k>"confidence"</span>: <span class=s>"medium"</span> } }`,
+`{ <span class=k>"job_id"</span>: <span class=s>"sx-…"</span>, <span class=k>"status"</span>: <span class=s>"done"</span>,
+  <span class=k>"scenes"</span>: <span class=n>11</span>, <span class=k>"indices"</span>: [<span class=s>"NDVI"</span>,<span class=s>"NDMI"</span>,…],
+  <span class=k>"timeseries"</span>: { <span class=k>"NDMI"</span>: [<span class=n>0.31</span>, <span class=n>0.29</span>, …] },
+  <span class=k>"provenance"</span>: { <span class=k>"provider"</span>: <span class=s>"Copernicus"</span>,
+     <span class=k>"product_id"</span>: <span class=s>"S2B_MSIL2A_…"</span> } }`];
+let typing=null,lastO=-1;
+function showCode(i){if(i===lastO&&typing===null)return;lastO=i;$$('.out').forEach(o=>o.classList.toggle('on',+o.dataset.o===i));const el=$('#code');clearInterval(typing);
+  const full=codes[i],plain=full.replace(/<[^>]+>/g,'');let n=0;typing=setInterval(()=>{n+=4;if(n>=plain.length){el.innerHTML=full;clearInterval(typing);typing=null;return}el.textContent=plain.slice(0,n)+'▌'},16)}
+$$('.out').forEach(o=>{o.onclick=o.onmouseenter=()=>showCode(+o.dataset.o)});
+hooks.s9=()=>{lastO=-1;showCode(0)};$('#code').innerHTML=codes[0];
+/* S10 */
+$$('.toggle button').forEach(b=>b.onclick=()=>{$$('.toggle button').forEach(x=>x.classList.toggle('on',x===b));const t=b.dataset.t;$('.col.can').classList.toggle('dim',t==='cant');$('.col.cant').classList.toggle('dim',t==='can')});
+/* S11 */
+hooks.s11=()=>$$('[data-count]').forEach(el=>{const to=+el.dataset.count,t0=performance.now();(function a(t){const p=Math.min((t-t0)/1200,1);el.textContent=fa(Math.round(to*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(a)})(t0)});
+const h0=parseInt(location.hash.slice(1));go(h0?h0-1:0,true);
+if(isFlow()&&h0)setTimeout(()=>slides[h0-1].scrollIntoView(),200);
+})();
+</script>
+</body>
+</html>
