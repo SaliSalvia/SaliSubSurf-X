@@ -62,6 +62,8 @@
     <string name="catalog_card">محصولات سنتینل-۲ (L2A)</string>
     <string name="no_products">هیچ محصولی با پالایه‌های کنونی همخوان نیست.</string>
     <string name="total_matched_format">مجموع در کاتالوگ: %1$d</string>
+    <string name="catalog_load_more">دریافت محصولات بیشتر</string>
+    <string name="catalog_loading_more">در حال دریافت محصولات بیشتر…</string>
     <string name="cloud_cover_short">ابر %1$s٪</string>
     <string name="size_format">%1$s مگابایت</string>
     <string name="terrain_card">شاخص‌های زمینی</string>

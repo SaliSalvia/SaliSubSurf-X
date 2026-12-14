@@ -62,6 +62,8 @@
     <string name="catalog_card">Sentinel-2 products (L2A)</string>
     <string name="no_products">No products match the current filters.</string>
     <string name="total_matched_format">Total in catalog: %1$d</string>
+    <string name="catalog_load_more">Load more products</string>
+    <string name="catalog_loading_more">Loading more products…</string>
     <string name="cloud_cover_short">%1$s%% cloud</string>
     <string name="size_format">%1$s MB</string>
     <string name="terrain_card">Terrain indicators</string>

@@ -30,6 +30,9 @@ data class UiState(
     val message: String? = null,
     val validation: ValidationResponse? = null,
     val catalog: CatalogResponse? = null,
+    val catalogQuery: CatalogRequest? = null,
+    val catalogLoadingMore: Boolean = false,
+    val catalogNextPageError: String? = null,
     val terrain: TerrainResponse? = null,
     /** Purely presentational: how the user wants light/dark resolved. */
     val themeMode: ThemeMode = ThemeMode.DARK,
@@ -123,6 +126,9 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                         vertices = vertices,
                         validation = null,
                         catalog = null,
+                        catalogQuery = null,
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
                         terrain = null,
                     )
                 }
@@ -137,13 +143,24 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
             vertices = vertices,
             validation = null,
             catalog = null,
+            catalogQuery = null,
+            catalogLoadingMore = false,
+            catalogNextPageError = null,
             terrain = null,
         )
     }
 
     fun clear() = _state.update {
         regionDraftStore.save(emptyList())
-        it.copy(vertices = emptyList(), validation = null, catalog = null, terrain = null)
+        it.copy(
+            vertices = emptyList(),
+            validation = null,
+            catalog = null,
+            catalogQuery = null,
+            catalogLoadingMore = false,
+            catalogNextPageError = null,
+            terrain = null,
+        )
     }
 
     /** Cycles / selects the appearance mode; the choice is remembered locally. */
@@ -207,6 +224,10 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                 message = null,
                 runError = null,
                 terrain = null,
+                catalog = null,
+                catalogQuery = null,
+                catalogLoadingMore = false,
+                catalogNextPageError = null,
                 runAreaLabel = formatArea(current.vertices),
                 runId = it.runId + 1,
             )
@@ -236,15 +257,14 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                     return@launch
                 }
                 val today = LocalDate.now()
-                val catalog = api.catalogSearch(
-                    CatalogRequest(
-                        polygon = payload,
-                        dateFrom = today.minusDays(current.catalogLookbackDays.toLong()).toString(),
-                        dateTo = today.toString(),
-                        maxCloudPercent = current.catalogMaxCloudPercent.toDouble(),
-                        maxResults = 12,
-                    )
+                val catalogQuery = CatalogRequest(
+                    polygon = payload,
+                    dateFrom = today.minusDays(current.catalogLookbackDays.toLong()).toString(),
+                    dateTo = today.toString(),
+                    maxCloudPercent = current.catalogMaxCloudPercent.toDouble(),
+                    maxResults = 12,
                 )
+                val catalog = api.catalogSearch(catalogQuery)
                 if (!isCurrentSketch(payload)) {
                     _state.update { it.copy(busy = false) }
                     return@launch
@@ -254,6 +274,9 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                         busy = false,
                         validation = validation,
                         catalog = catalog,
+                        catalogQuery = catalogQuery,
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
                         analysisSeq = it.analysisSeq + 1,
                     )
                 }
@@ -272,6 +295,52 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
 
     private fun isCurrentSketch(payload: List<List<Double>>): Boolean =
         polygonPayload() == payload
+
+    /** Fetch the next Copernicus OData page without changing the original search filters. */
+    fun loadMoreCatalogProducts() {
+        val current = _state.value
+        val query = current.catalogQuery ?: return
+        val nextSkip = current.catalog?.nextSkip ?: return
+        if (current.catalogLoadingMore) return
+
+        val payload = current.vertices.map { listOf(it.lon, it.lat) }
+        if (payload.size < GeoMath.MIN_VERTICES || query.polygon != payload) return
+
+        _state.update { it.copy(catalogLoadingMore = true, catalogNextPageError = null) }
+        viewModelScope.launch {
+            try {
+                val page = ApiClient.api(_state.value.apiBaseUrl)
+                    .catalogSearch(query.copy(skip = nextSkip))
+                if (!isCurrentSketch(payload)) {
+                    _state.update { it.copy(catalogLoadingMore = false) }
+                    return@launch
+                }
+                _state.update { state ->
+                    val existing = state.catalog
+                        ?: return@update state.copy(catalogLoadingMore = false)
+                    state.copy(
+                        catalog = existing.copy(
+                            products = (existing.products + page.products).distinctBy { it.id },
+                            totalMatched = page.totalMatched,
+                            nextSkip = page.nextSkip,
+                            provenance = page.provenance.ifEmpty { existing.provenance },
+                            warnings = (existing.warnings + page.warnings).distinct(),
+                        ),
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = userMessage(e)
+                _state.update {
+                    it.copy(
+                        catalogLoadingMore = false,
+                        catalogNextPageError = detail,
+                    )
+                }
+            }
+        }
+    }
 
     fun computeTerrain() {
         if (_state.value.terrainBusy) return

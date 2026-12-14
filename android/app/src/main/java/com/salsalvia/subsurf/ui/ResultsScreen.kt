@@ -145,7 +145,16 @@ fun ResultsScreen(
                 item { ValidationCard(v.valid, v.issues, v.warnings, v.vertexCount, v.areaHectares, v.perimeterM) }
             }
             state.catalog?.let { catalog ->
-                item { CatalogCard(catalog.totalMatched, catalog.products) }
+                item {
+                    CatalogCard(
+                        totalMatched = catalog.totalMatched,
+                        products = catalog.products,
+                        hasMore = catalog.nextSkip != null,
+                        loadingMore = state.catalogLoadingMore,
+                        loadMoreError = state.catalogNextPageError,
+                        onLoadMore = vm::loadMoreCatalogProducts,
+                    )
+                }
                 if (catalog.warnings.isNotEmpty()) {
                     item {
                         NotesCard(
@@ -324,7 +333,14 @@ private fun ValidationCard(
 // --------------------------------------------------------------------------- //
 
 @Composable
-private fun CatalogCard(totalMatched: Int, products: List<ProductSummary>) {
+private fun CatalogCard(
+    totalMatched: Int,
+    products: List<ProductSummary>,
+    hasMore: Boolean,
+    loadingMore: Boolean,
+    loadMoreError: String?,
+    onLoadMore: () -> Unit,
+) {
     SubsurfCard {
         CardHeader(
             title = stringResource(R.string.catalog_card),
@@ -353,6 +369,36 @@ private fun CatalogCard(totalMatched: Int, products: List<ProductSummary>) {
             if (index > 0) Hairline()
             Spacer(Modifier.height(if (index == 0) Dims.xs else 0.dp))
             ProductRow(p)
+        }
+        loadMoreError?.let { error ->
+            Hairline()
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (hasMore) {
+            Button(
+                onClick = onLoadMore,
+                enabled = !loadingMore,
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(13.dp),
+            ) {
+                if (loadingMore) {
+                    CircularProgressIndicator(
+                        Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    stringResource(
+                        if (loadingMore) R.string.catalog_loading_more else R.string.catalog_load_more,
+                    ),
+                )
+            }
         }
     }
 }
