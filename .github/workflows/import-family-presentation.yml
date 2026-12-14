@@ -1,0 +1,73 @@
+name: One-time family presentation import
+
+on:
+  push:
+    branches:
+      - feat/family-consolidation-1.6.4
+    paths:
+      - ".github/workflows/import-family-presentation.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-presentation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the mother repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Checkout the legacy presentation at a pinned commit
+        uses: actions/checkout@v5
+        with:
+          repository: SaliSalvia/salisurf-x-presentation
+          ref: 5ce2570da47955b9455be2e985ac8978bf2a8c88
+          path: .legacy-presentation
+          persist-credentials: false
+
+      - name: Import the complete static site and local assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p presentation
+          cp .legacy-presentation/index.html presentation/index.html
+          cp -a .legacy-presentation/assets presentation/
+          touch presentation/.nojekyll
+          sed -i 's|https://github.com/SaliSalvia/Sal-Subsurf|https://github.com/SaliSalvia/SaliSubSurf-X|g' presentation/index.html
+          cat > presentation/README.md <<'EOF'
+          # SaliSurf-X interactive presentation
+
+          This static presentation was consolidated from the former
+          `SaliSalvia/salisurf-x-presentation` repository into the canonical
+          `SaliSalvia/SaliSubSurf-X` repository.
+
+          Open `index.html` locally, or publish the `presentation/` directory
+          using `.github/workflows/presentation-pages.yml`. To enable publishing,
+          set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+          EOF
+          cat > presentation/SOURCE.md <<'EOF'
+          # Presentation source provenance
+
+          - Former repository: https://github.com/SaliSalvia/salisurf-x-presentation
+          - Imported source commit: `5ce2570da47955b9455be2e985ac8978bf2a8c88`
+          - Import strategy: pinned source checkout; original HTML and every local asset copied.
+          - Canonical source repository: https://github.com/SaliSalvia/SaliSubSurf-X
+          EOF
+          rm -rf .legacy-presentation
+
+      - name: Commit imported presentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add presentation
+          if git diff --cached --quiet; then
+            echo "Presentation is already imported."
+            exit 0
+          fi
+          git commit -m "docs: consolidate interactive SaliSurf-X presentation"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
