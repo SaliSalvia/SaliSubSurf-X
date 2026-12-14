@@ -14,7 +14,7 @@
 
 SaliSurf-X is an Android-first project for selecting survey areas, organizing geospatial
 observations, and analysing verified satellite/terrain products. The interactive project
-[ presentation is available here ](presentation/index.html). It is **not** a remote subsurface
+[interactive presentation](presentation/index.html). It is **not** a remote subsurface
 scanner. Satellite imagery does not directly identify buried metal objects, tunnels, cavities, or
 their depth. The project therefore focuses on mapping, region geometry, data provenance, and
 defensible surface indicators.
