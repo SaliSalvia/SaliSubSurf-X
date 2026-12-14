@@ -122,7 +122,7 @@ if REMOTE=$(git config --get remote.origin.url 2>/dev/null); then
         -e 's#^[a-z]+://[^/]*github[.]com[:/]##' -e 's#^git@github[.]com:##' \
         -e 's#^git://github[.]com/##' -e 's#[.]git$##' -e 's#^/##' -e 's#/$##')
 fi
-[ -z "$REPO_GUESS" ] && REPO_GUESS="SaliSalvia/SaliSurf-X"
+[ -z "$REPO_GUESS" ] && REPO_GUESS="SaliSalvia/SaliSubSurf-X"
 ask REPO "ریپوی گیت‌هاب (owner/name): " "$REPO_GUESS"
 printf '%s' "$REPO" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' \
     || die "قالب ریپو درست نیست: «owner/name» (مثلاً SaliSalvia/SaliSurf-X)."

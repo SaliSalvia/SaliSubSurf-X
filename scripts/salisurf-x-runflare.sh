@@ -21,7 +21,7 @@
 #
 # پرچم‌ها:
 #   --git | --cli        روش دیپلوی (پیش‌فرض: git)
-#   --repo NAME          ریپوی مقصد (پیش‌فرض: SaliSubSurfX)
+#   --repo NAME          ریپوی مقصد (پیش‌فرض: SaliSubSurf-X)
 #   --domain URL         دامنه سرویس رانفلر
 #   --polls N           تعداد تلاش سلامت (پیش‌فرض: 60 روش git، 45 روش cli)
 #   -y | --yes          بدون پرسش — همه پیش‌فرض‌ها
@@ -34,7 +34,7 @@
 set -euo pipefail
 
 # --- ثابت‌ها -----------------------------------------------------------------
-REPO_NAME_DEFAULT="SaliSubSurfX"
+REPO_NAME_DEFAULT="SaliSubSurf-X"
 DOMAIN_DEFAULT="https://salisurf-x-apz-salisalvia.runflare.cloud"
 WORK_DIR_DEFAULT="$HOME/SaliSurf-X-src"
 BRANCH="main"
