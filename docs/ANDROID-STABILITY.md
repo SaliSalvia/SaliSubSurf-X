@@ -8,6 +8,15 @@ Release 1.6.4 adds a small `RegionDraftStore` backed by `SavedStateHandle`. It s
 
 The Explore/Trace mode now uses `rememberSaveable`, so a restored sketch does not unexpectedly return to the wrong interaction mode after a configuration change.
 
+## Sentinel-2 catalog controls and paging
+
+The prototype family also exposed a selectable 30/90/180-day acquisition window, a maximum scene-cloud slider, and a paged catalog browser. Release 1.6.4 brings these into the mother app without adopting the prototype's separate STAC API contract:
+
+- Search preferences are stored in the existing SharedPreferences store and validated (only 30, 90 or 180 days; cloud threshold clamped to 0–100%).
+- The next collection run snapshots those preferences into its catalog request.
+- The FastAPI catalog endpoint accepts a bounded OData `skip` offset and returns `next_skip` when more rows exist.
+- The Results card can load additional products while preserving the first query's polygon, dates and cloud threshold; duplicate product IDs are suppressed and pagination errors do not discard results.
+
 ## Features from the family already present in the mother repository
 
 The following improvements from earlier family repositories were checked against the current mother source and were already incorporated; they were not copied a second time:
@@ -26,4 +35,4 @@ The earlier `S-Subsurf` prototype uses a separate Android package structure and 
 
 ## Verification
 
-The new `RegionDraftStoreTest` suite covers precision-preserving round trips, malformed saved-state data, coordinate bounds, the ten-vertex limit, and clearing. GitHub Actions remains the authoritative build/test gate for Android and the existing Python backend suite.
+The `RegionDraftStoreTest` suite covers precision-preserving round trips, malformed saved-state data, coordinate bounds, the ten-vertex limit, and clearing. `CatalogSearchPreferencesTest` covers the allowed acquisition windows and cloud-threshold bounds; `test_catalog_pagination.py` covers OData offsets and end-of-results behavior. GitHub Actions remains the authoritative build/test gate for Android and the Python backend suite.

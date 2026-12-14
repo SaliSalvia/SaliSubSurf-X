@@ -25,6 +25,8 @@ defensible surface indicators.
 * In-progress region drafts survive activity/process recreation through Android saved state.
 * FastAPI backend with strict polygon validation and live Sentinel-2 L2A catalog metadata search
   (Copernicus Data Space Ecosystem, anonymous access, no API key).
+* Persistent Sentinel-2 search preferences: 30/90/180-day acquisition window and a 0–100% cloud-cover threshold.
+* Paginated Copernicus catalog results; additional OData pages retain the original region and filters.
 * **Deep temporal processing (v1.3.0)** — real Sentinel-2 L2A pixel analysis via the Copernicus
   Process API: per-date 8-band stacks, SCL cloud masking, 7 spectral indices, robust multi-date
   statistics (median/MAD z-scores, persistence, Theil–Sen trend), an unsupervised anomaly model
