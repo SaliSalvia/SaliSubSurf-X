@@ -51,6 +51,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -111,7 +112,7 @@ fun MapScreen(
     var mapFailed by remember { mutableStateOf(false) }
     var fitRequest by remember { mutableIntStateOf(0) }
     var controller by remember { mutableStateOf<RegionMapController?>(null) }
-    var mode by remember { mutableStateOf(MapMode.EXPLORE) }
+    var mode by rememberSaveable { mutableStateOf(MapMode.EXPLORE) }
     var cameraMoved by remember { mutableStateOf(false) }
     var pinned by remember { mutableStateOf(false) }
     var metresPerPixel by remember { mutableStateOf<Double?>(null) }

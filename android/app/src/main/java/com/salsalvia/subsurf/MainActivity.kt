@@ -9,12 +9,27 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.AbstractSavedStateViewModelFactory
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.salsalvia.subsurf.ui.AppRoot
 import com.salsalvia.subsurf.ui.theme.SubsurfTheme
 import com.salsalvia.subsurf.ui.theme.isDarkTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val appViewModelFactory by lazy {
+        object : AbstractSavedStateViewModelFactory(this@MainActivity, null) {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(
+                key: String,
+                modelClass: Class<T>,
+                handle: SavedStateHandle,
+            ): T = AppViewModel(application, handle) as T
+        }
+    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,7 +41,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            val vm: AppViewModel = viewModel()
+            val vm: AppViewModel = viewModel(factory = appViewModelFactory)
             val state by vm.state.collectAsState()
             // Resolve the user's stored preference against the current system setting (reactive,
             // so a system dark/light switch re-resolves immediately).

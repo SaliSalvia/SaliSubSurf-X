@@ -2,6 +2,7 @@ package com.salsalvia.subsurf
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.salsalvia.subsurf.data.ApiClient
 import com.salsalvia.subsurf.data.CatalogRequest
@@ -12,6 +13,7 @@ import com.salsalvia.subsurf.data.CatalogResponse
 import com.salsalvia.subsurf.data.TerrainResponse
 import com.salsalvia.subsurf.data.ValidationResponse
 import com.salsalvia.subsurf.geo.GeoMath
+import com.salsalvia.subsurf.geo.RegionDraftStore
 import com.salsalvia.subsurf.geo.Vertex
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,11 +57,16 @@ data class UiState(
     val isCollecting: Boolean get() = busy || terrainBusy
 }
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
+    private val regionDraftStore = RegionDraftStore(savedStateHandle)
     private val _state = MutableStateFlow(
-        UiState(apiBaseUrl = settings.apiBaseUrl, themeMode = settings.themeMode),
+        UiState(
+            vertices = regionDraftStore.restore(),
+            apiBaseUrl = settings.apiBaseUrl,
+            themeMode = settings.themeMode,
+        ),
     )
     val state: StateFlow<UiState> = _state
 
@@ -103,19 +110,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 s.vertices.size >= GeoMath.MAX_VERTICES ->
                     s.copy(message = res(R.string.max_vertices))
-                else -> s.copy(
-                    vertices = s.vertices + Vertex(lat, lon),
-                    validation = null,
-                    catalog = null,
-                    terrain = null,
-                )
+                else -> {
+                    val vertices = s.vertices + Vertex(lat, lon)
+                    regionDraftStore.save(vertices)
+                    s.copy(
+                        vertices = vertices,
+                        validation = null,
+                        catalog = null,
+                        terrain = null,
+                    )
+                }
             }
         }
     }
 
     fun undo() = _state.update {
+        val vertices = it.vertices.dropLast(1)
+        regionDraftStore.save(vertices)
         it.copy(
-            vertices = it.vertices.dropLast(1),
+            vertices = vertices,
             validation = null,
             catalog = null,
             terrain = null,
@@ -123,6 +136,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clear() = _state.update {
+        regionDraftStore.save(emptyList())
         it.copy(vertices = emptyList(), validation = null, catalog = null, terrain = null)
     }
 
