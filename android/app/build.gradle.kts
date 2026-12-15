@@ -66,13 +66,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // Kotlin 2.5 removes the deprecated KotlinOptions JVM target API.
-    // Keep Kotlin bytecode aligned with the Java 17 compile target.
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_17)
-        }
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -83,6 +76,14 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = true
+    }
+}
+
+// Kotlin 2.5 compiler configuration is a project-level Kotlin extension,
+// not part of the Android DSL block.
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
