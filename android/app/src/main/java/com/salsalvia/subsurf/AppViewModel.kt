@@ -115,52 +115,53 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
     }
 
     fun addVertex(lat: Double, lon: Double) {
-        _state.update { s ->
+        _state.update { state ->
             when {
-                s.vertices.size >= GeoMath.MAX_VERTICES ->
-                    s.copy(message = res(R.string.max_vertices))
-                else -> {
-                    val vertices = s.vertices + Vertex(lat, lon)
-                    regionDraftStore.save(vertices)
-                    s.copy(
-                        vertices = vertices,
-                        validation = null,
-                        catalog = null,
-                        catalogQuery = null,
-                        catalogLoadingMore = false,
-                        catalogNextPageError = null,
-                        terrain = null,
-                    )
-                }
+                state.vertices.size >= GeoMath.MAX_VERTICES ->
+                    state.copy(message = res(R.string.max_vertices))
+                else -> state.copy(
+                    vertices = state.vertices + Vertex(lat, lon),
+                    validation = null,
+                    catalog = null,
+                    catalogQuery = null,
+                    catalogLoadingMore = false,
+                    catalogNextPageError = null,
+                    terrain = null,
+                )
             }
         }
+        // Keep SavedStateHandle writes outside StateFlow's retryable update lambda.
+        regionDraftStore.save(_state.value.vertices)
     }
 
-    fun undo() = _state.update {
-        val vertices = it.vertices.dropLast(1)
-        regionDraftStore.save(vertices)
-        it.copy(
-            vertices = vertices,
-            validation = null,
-            catalog = null,
-            catalogQuery = null,
-            catalogLoadingMore = false,
-            catalogNextPageError = null,
-            terrain = null,
-        )
+    fun undo() {
+        _state.update { state ->
+            state.copy(
+                vertices = state.vertices.dropLast(1),
+                validation = null,
+                catalog = null,
+                catalogQuery = null,
+                catalogLoadingMore = false,
+                catalogNextPageError = null,
+                terrain = null,
+            )
+        }
+        regionDraftStore.save(_state.value.vertices)
     }
 
-    fun clear() = _state.update {
-        regionDraftStore.save(emptyList())
-        it.copy(
-            vertices = emptyList(),
-            validation = null,
-            catalog = null,
-            catalogQuery = null,
-            catalogLoadingMore = false,
-            catalogNextPageError = null,
-            terrain = null,
-        )
+    fun clear() {
+        _state.update {
+            it.copy(
+                vertices = emptyList(),
+                validation = null,
+                catalog = null,
+                catalogQuery = null,
+                catalogLoadingMore = false,
+                catalogNextPageError = null,
+                terrain = null,
+            )
+        }
+        regionDraftStore.save(_state.value.vertices)
     }
 
     /** Cycles / selects the appearance mode; the choice is remembered locally. */
