@@ -28,7 +28,7 @@ defensible surface indicators.
   (Copernicus Data Space Ecosystem, anonymous access, no API key).
 * Persistent Sentinel-2 search preferences: 30/90/180-day acquisition window and a 0–100% cloud-cover threshold.
 * Paginated Copernicus catalog results; additional OData pages retain the original region and filters.
-* **Deep temporal processing (v1.3.0)** — real Sentinel-2 L2A pixel analysis via the Copernicus
+* **Deep temporal processing (backend 1.3.x)** — real Sentinel-2 L2A pixel analysis via the Copernicus
   Process API: per-date 8-band stacks, SCL cloud masking, 7 spectral indices, robust multi-date
   statistics (median/MAD z-scores, persistence, Theil–Sen trend), an unsupervised anomaly model
   (robust PCA or numpy autoencoder), transparent evidence fusion (0–100), connected-component
@@ -44,7 +44,8 @@ defensible surface indicators.
   softer Material-easing screen transitions.
 * **Operational UX (v1.4.1)** — a lockable camera while tracing, a Google-Maps-style scale bar, a
   startup backend probe with an offline notice, actionable failure banners with retry, and
-  share/copy of the run summary. Release builds are R8-shrunk and use a scoped cleartext policy.
+  share/copy of the run summary. Release builds are R8-shrunk; the network policy permits HTTP
+  for self-hosted LAN development, while production deployments should use HTTPS.
 * Python unit tests and CI workflows.
 * Scientific guardrails and a staged implementation roadmap.
 
@@ -84,13 +85,14 @@ the resulting APKs. Use an exported ZIP only when bootstrapping a genuinely new,
 
 1. Use the existing canonical repository `SaliSalvia/SaliSubSurf-X`. Only create a new empty
    repository when setting up a genuinely new installation.
-2. Upload the contents of this folder to the repository — **push with `git`** (recommended, keeps
-   the hidden `.github/` workflow folder):
-   ```bash
-   bash scripts/upload-to-github.sh https://github.com/USER/REPO.git
-   ```
-   The GitHub *web* uploader drops dot-folders; if you use it anyway, recreate the workflows from
-   `github-workflow-backup/` (see its README). Persian walkthrough: `docs/QUICKSTART-FA.md`.
+2. For a genuinely new, empty repository only, bootstrap with
+   `bash scripts/upload-to-github.sh https://github.com/OWNER/NEW-EMPTY-REPO.git`.
+   It requires `gh auth login`, rejects token-bearing URLs, refuses to replace an existing
+   `origin`, and stops when the target `main` already exists. **Do not use it to update the
+   canonical repository.** For the canonical repository, clone it and use
+   `scripts/salisurf-x-deploy.sh` (fast-forward only). The GitHub web uploader drops dot-folders;
+   recreate workflows from `github-workflow-backup/` only when bootstrapping manually.
+   Persian walkthrough: `docs/QUICKSTART-FA.md`.
 3. GitHub Actions (`.github/workflows/android.yml`) runs automatically and builds:
    * `SaliSurf-X-debug.apk` — always
    * `SaliSurf-X-release-signed.apk` — **if you added signing secrets**, otherwise
