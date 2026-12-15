@@ -1,11 +1,12 @@
 [versions]
-# Verified against Maven Central / Google Maven on 2026-11-07.
+# Stable versions checked against official Kotlin and AndroidX release notes on 2026-12-15.
+# Kotlin 2.5.0 supports Gradle 8.14+ and AGP 8.8.2–9.4.1.
 agp = "8.13.2"
-kotlin = "2.2.21"
-coreKtx = "1.17.0"
-activityCompose = "1.11.0"
+kotlin = "2.5.0"
+coreKtx = "1.19.1"
+activityCompose = "1.13.0"
 lifecycle = "2.10.0"
-composeBom = "2025.12.01"
+composeBom = "2026.12.00"
 maplibre = "11.13.5"
 retrofit = "2.12.0"
 okhttp = "4.12.0"
