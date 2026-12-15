@@ -101,7 +101,7 @@ gh secret set KEY_PASSWORD          # برای PKCS12 همان رمز keystore
 |---|---|
 | `KEYSTORE_BASE64` | محتوای فایل `keystore.b64` (یک خط طولانی) |
 | `KEYSTORE_PASSWORD` | رمز keystore |
-| `KEY_ALIAS` | `sal-subsurf` |
+| `KEY_ALIAS` | `salisurf-x` |
 | `KEY_PASSWORD` | همان رمز keystore |
 
 ### ۵) نتیجه: بیلد خودکار امضاشده
@@ -204,9 +204,9 @@ Via `gh` in Termux:
 ```bash
 pkg install -y gh
 gh auth login
-gh secret set KEYSTORE_BASE64 < "$HOME/keystore.b64"
+gh secret set KEYSTORE_BASE64 -R SaliSalvia/SaliSubSurf-X < "$HOME/keystore.b64"
 gh secret set KEYSTORE_PASSWORD -R SaliSalvia/SaliSubSurf-X # paste at prompt
-gh secret set KEY_ALIAS --body "salisurf-x"
+gh secret set KEY_ALIAS -R SaliSalvia/SaliSubSurf-X --body "salisurf-x"
 gh secret set KEY_PASSWORD -R SaliSalvia/SaliSubSurf-X # = keystore password for PKCS12
 ```
 
