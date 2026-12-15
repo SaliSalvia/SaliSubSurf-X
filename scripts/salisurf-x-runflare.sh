@@ -5,7 +5,7 @@
 # کار این اسکریپت:
 #   ۱) پیدا کردن پروژه (پوشه فعلی / ~/SaliSurf-X-src / استخراج ZIP از Download)
 #   ۲) انتخاب روش دیپلوی:
-#        --git  (پیش‌فرض)  force-push به ریپوی متصل به سرویس Runflare؛
+#        --git  (پیش‌فرض)  fast-forward-only push به ریپوی متصل به سرویس Runflare؛
 #                          «دریافت خودکار» رانفلر خودش بیلد می‌کند
 #        --cli             runflare login + runflare deploy -y (اگر CLI نصب باشد)
 #   ۳) push فقط وقتی موفق است ادامه می‌یابد — هر خطا فوراً قطع می‌شود
@@ -264,8 +264,12 @@ else
         info "مخزن محلی ساخته شد (شاخه $BRANCH)."
     fi
     CUR_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-    if [ "$CUR_BRANCH" != "$BRANCH" ] && [ "$CUR_BRANCH" != "HEAD" ]; then
-        git branch -M "$BRANCH" 2>/dev/null || true
+    if [ "$CUR_BRANCH" != "$BRANCH" ]; then
+        if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+            git switch "$BRANCH" || die "شاخه $BRANCH قابل انتخاب نیست؛ تغییرات محلی را ابتدا ذخیره کنید."
+        else
+            git switch -c "$BRANCH" 2>/dev/null || git branch -M "$BRANCH" || die "ساخت/تغییر شاخه $BRANCH ناموفق بود."
+        fi
     fi
     GIT_NAME="$(git config user.name 2>/dev/null || true)"
     GIT_MAIL="$(git config user.email 2>/dev/null || true)"
@@ -299,13 +303,14 @@ else
     git remote add origin "https://github.com/$REPO.git"
 
     echo
-    echo "این push کل شاخه $BRANCH را روی $REPO بازنویسی می‌کند (force)."
+    echo "این عملیات فقط در صورت fast-forward بودن، شاخه $BRANCH را روی $REPO به‌روزرسانی می‌کند."
+    echo "اگر شاخه remote جلوتر باشد، عملیات متوقف می‌شود و هیچ تاریخچه‌ای بازنویسی نخواهد شد."
     echo "اگر سرویس رانفلر به این ریپو وصل باشد و «دریافت خودکار» روشن باشد، بیلد شروع می‌شود."
     if ask_yes "ادامه؟" "y"; then
         ERRF="$(tmpname)"
-        git push --force -u origin "$BRANCH" 2>"$ERRF" \
-            || die "push ناموفق بود: $(head -n3 "$ERRF")"
-        info "push شد."
+        git push -u origin "$BRANCH" 2>"$ERRF" \
+            || die "push امن رد شد؛ احتمالاً شاخه remote جلوتر یا محافظت‌شده است. ابتدا git fetch و تغییرات را merge/rebase کنید. force push عمداً غیرفعال است. جزئیات: $(head -n3 "$ERRF")"
+        info "push fast-forward شد."
 
         # تأیید اینکه کامیت واقعاً روی GitHub نشسته
         LOCAL_SHA="$(git rev-parse HEAD)"

@@ -231,7 +231,7 @@ echo
 echo "از این به بعد هر push، این خروجی را می‌سازد:"
 echo "    SaliSurf-X-release-signed.apk   ← امضاشده با کلید شما"
 echo "    (تب Actions ریپو → run مربوطه → Artifacts)"
-echo "    push به main علاوه بر آن، GitHub Release (vX.Y.Z) با همان APKها را می‌سازد."
+echo "    انتشار رسمی فقط با تگ نسخه مطابق versionName انجام می‌شود؛ push به main فقط Build/Artifacts می‌سازد."
 echo
 if ask_yes "همین حالا یک بیلد manual راه بیندازیم؟ (workflow_dispatch)"; then
     if gh workflow run "Android APK" -R "$REPO" 2>/dev/null; then
@@ -240,6 +240,7 @@ if ask_yes "همین حالا یک بیلد manual راه بیندازیم؟ (wo
         warn "راه‌اندازی مستقیم ناموفق بود (شاید هنوز push نشده). با push بعدی خودکار اجرا می‌شود."
     fi
 else
-    echo "برای انتشار رسمی:  git tag v1.4.1 && git push origin v1.4.1"
-    echo "→ APKهای امضاشده خودکار به یک GitHub Release پیوست می‌شوند."
+    echo "برای انتشار رسمی، versionName و versionCode را در android/app/build.gradle.kts افزایش دهید."
+    echo "سپس تگ هماهنگ بسازید: git tag -a vVERSION -m 'SaliSurf-X vVERSION' && git push origin vVERSION"
+    echo "تگ موجود را هرگز جابه‌جا نکنید؛ Release فقط از تگ هم‌نسخه ساخته می‌شود."
 fi

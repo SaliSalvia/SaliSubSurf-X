@@ -20,7 +20,7 @@
 # یا اگر پروژه از قبل استخراج شده، از ریشه‌ی همان پوشه:
 #   bash scripts/salisurf-x-deploy.sh
 #
-# English: one-shot deploy — use canonical repo SaliSubSurf-X, push, interactively create
+# English: one-shot deploy — fast-forward-only push to canonical repo SaliSubSurf-X, tag and release
 # a personal signing keystore (passwords entered hidden in this terminal), let
 # the workflow build + release the APK, then download it to the Download folder.
 # =============================================================================
@@ -228,6 +228,14 @@ if [ ! -d ".git" ]; then
     git init -b main >/dev/null 2>&1 || { git init >/dev/null && git checkout -b main; }
     info "مخزن محلی ساخته شد (شاخه main)."
 fi
+CUR_BRANCH="$(git branch --show-current 2>/dev/null || true)"
+if [ "$CUR_BRANCH" != "main" ]; then
+    if git show-ref --verify --quiet refs/heads/main; then
+        git switch main || die "شاخه main قابل انتخاب نیست؛ تغییرات محلی را ابتدا ذخیره کنید."
+    else
+        git branch -M main || die "تبدیل شاخه فعلی به main ناموفق بود."
+    fi
+fi
 # هویت git: اول تنظیمات موجود، بعد حساب GitHub
 GIT_NAME="$(git config user.name 2>/dev/null || true)"
 GIT_MAIL="$(git config user.email 2>/dev/null || true)"
@@ -264,15 +272,12 @@ VIS="public"
 if ask_yes "ریپو خصوصی (private) باشد؟ (پیش‌فرض: عمومی)"; then VIS="private"; fi
 
 REPO="$GH_USER/$REPO_NAME"
-FORCE_PUSH=0
 if gh repo view "$REPO" >/dev/null 2>&1; then
     warn "ریپوی $REPO از قبل وجود دارد."
-    if ask_yes "همین ریپو استفاده شود (به‌جای ساخت جدید)؟" "y"; then
-        if ask_yes "ممکن است تاریخچه قدیمی داشته باشد — با force بازنویسی شود؟"; then
-            FORCE_PUSH=1
-        fi
+    if ask_yes "همین ریپو استفاده شود؟ (فقط fast-forward؛ تاریخچه بازنویسی نمی‌شود)" "y"; then
+        info "حفاظت تاریخچه فعال است؛ force push در این اسکریپت وجود ندارد."
     else
-        die "یک نام دیگر انتخاب کنید و دوباره اجرا کنید (یا ریپوی موجود را در گیت‌هاب حذف کنید)."
+        die "عملیات لغو شد؛ نام ریپو را تغییر دهید یا دوباره اجرا کنید."
     fi
 else
     info "ساخت ریپو: $REPO ($VIS)…"
@@ -399,24 +404,28 @@ fi
 # --- ۵/۸ push ------------------------------------------------------------------
 banner "5/8 push به main"
 ERRFILE="$(mktemp)"
-if [ "$FORCE_PUSH" -eq 1 ]; then
-    git push --force -u origin main 2>"$ERRFILE" || die "push ناموفق بود: $(head -n3 "$ERRFILE")"
-else
-    if ! git push -u origin main 2>"$ERRFILE"; then
-        if grep -qiE "non-fast-forward|fetch first|rejected" "$ERRFILE"; then
-            warn "ریپو خالی نیست و push عادی رد شد."
-            if ask_yes "با force بازنویسی شود؟"; then
-                git push --force -u origin main 2>"$ERRFILE" || die "force push هم ناموفق بود: $(head -n3 "$ERRFILE")"
-            else
-                die "push رد شد: $(head -n3 "$ERRFILE")"
-            fi
-        else
-            die "push ناموفق بود: $(head -n3 "$ERRFILE")"
-        fi
+if ! git push -u origin main 2>"$ERRFILE"; then
+    if grep -qiE "non-fast-forward|fetch first|rejected" "$ERRFILE"; then
+        die "push به دلیل تفاوت تاریخچه رد شد؛ هیچ بازنویسی انجام نشد. ابتدا مخزن canonical را clone و تغییرات را روی آن commit کنید: gh repo clone $REPO"
     fi
+    die "push ناموفق بود: $(head -n3 "$ERRFILE")"
 fi
 rm -f "$ERRFILE"; ERRFILE=""
-info "push شد → ورک‌فلو «Android APK» خودکار اجرا می‌شود."
+info "push fast-forward به main انجام شد."
+ 
+# Official releases are immutable version tags; a tag is never moved or overwritten.
+TAG="v$VERSION"
+if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
+    die "تگ $TAG از قبل روی GitHub وجود دارد؛ برای انتشار تازه versionName و versionCode را افزایش دهید. تگ موجود هرگز بازنویسی نمی‌شود."
+fi
+if git show-ref --tags --verify --quiet "refs/tags/$TAG"; then
+    die "تگ محلی $TAG از قبل وجود دارد؛ آن را بررسی کنید و برای انتشار تازه نسخه را افزایش دهید."
+fi
+git tag -a "$TAG" -m "SaliSurf-X $TAG" || die "ساخت تگ $TAG ناموفق بود."
+ERRFILE="$(mktemp)"
+git push origin "refs/tags/$TAG" 2>"$ERRFILE" || die "ارسال تگ نسخه ناموفق بود: $(head -n3 "$ERRFILE")"
+rm -f "$ERRFILE"; ERRFILE=""
+info "تگ نسخه $TAG ارسال شد؛ GitHub Actions پس از Build، Release را منتشر می‌کند."
 
 # --- ۶/۸ زیر نظر گرفتن بیلد ----------------------------------------------------
 banner "6/8 بیلد GitHub Actions"
@@ -493,5 +502,5 @@ echo
 echo "نصب روی گوشی: فایل APK را در فایل‌منیجر باز کنید («نصب از منابع ناشناس» روشن باشد)."
 echo "اگر نسخه قبلی با کلید دیگری نصب بوده، اول آن را حذف کنید."
 echo
-echo "نکته: هر push بعدی به main، ریلیز همان نسخه را به‌روز می‌کند؛ برای ریلیز جدید،"
-echo "نسخه را بالا ببرید (مثلاً 1.5.1 → تگ v1.5.1 و ریلیز تازه ساخته می‌شود)."
+echo "نکته: push به main فقط Build/Artifacts می‌سازد. Release رسمی فقط با تگ version-matched ساخته می‌شود."
+echo "برای انتشار تازه، versionName و versionCode را افزایش دهید؛ تگ نسخه هرگز جابه‌جا نمی‌شود."
