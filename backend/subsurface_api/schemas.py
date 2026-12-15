@@ -31,8 +31,8 @@ class RegionRequest(BaseModel):
 
 class RegionCheckOut(BaseModel):
     valid: bool
-    issues: List[str] = []
-    warnings: List[str] = []
+    issues: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
     vertex_count: int
     area_sqm: float
     area_hectares: float
@@ -76,10 +76,10 @@ class ProvenanceNote(BaseModel):
 
 class CatalogResponse(BaseModel):
     region: RegionCheckOut
-    products: List[ProductSummary] = []
+    products: List[ProductSummary] = Field(default_factory=list)
     total_matched: int = 0
     next_skip: Optional[int] = None
-    provenance: List[ProvenanceNote] = []
+    provenance: List[ProvenanceNote] = Field(default_factory=list)
     warnings: List[str] = []
 
 
@@ -108,10 +108,10 @@ class TerrainResponse(BaseModel):
     dominant_gradient_azimuth_deg: Optional[float] = None
     gradient_consistency: Optional[float] = None
     surface_anomaly_score: Optional[float] = None
-    score_components: Dict[str, float] = {}
+    score_components: Dict[str, float] = Field(default_factory=dict)
     score_definition: Optional[str] = None
     provenance: List[ProvenanceNote] = []
-    caveats: List[str] = []
+    caveats: List[str] = Field(default_factory=list)
 
 
 class HealthResponse(BaseModel):
