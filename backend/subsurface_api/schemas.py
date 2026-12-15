@@ -80,7 +80,7 @@ class CatalogResponse(BaseModel):
     total_matched: int = 0
     next_skip: Optional[int] = None
     provenance: List[ProvenanceNote] = Field(default_factory=list)
-    warnings: List[str] = []
+    warnings: List[str] = Field(default_factory=list)
 
 
 class ElevationStats(BaseModel):
@@ -110,7 +110,7 @@ class TerrainResponse(BaseModel):
     surface_anomaly_score: Optional[float] = None
     score_components: Dict[str, float] = Field(default_factory=dict)
     score_definition: Optional[str] = None
-    provenance: List[ProvenanceNote] = []
+    provenance: List[ProvenanceNote] = Field(default_factory=list)
     caveats: List[str] = Field(default_factory=list)
 
 
