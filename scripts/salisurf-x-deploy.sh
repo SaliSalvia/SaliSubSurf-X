@@ -413,19 +413,30 @@ fi
 rm -f "$ERRFILE"; ERRFILE=""
 info "push fast-forward به main انجام شد."
  
-# Official releases are immutable version tags; a tag is never moved or overwritten.
+# Official releases use immutable version tags. Re-running this helper is safe:
+# an existing tag is accepted only when it already points at the current main commit.
 TAG="v$VERSION"
-if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
-    die "تگ $TAG از قبل روی GitHub وجود دارد؛ برای انتشار تازه versionName و versionCode را افزایش دهید. تگ موجود هرگز بازنویسی نمی‌شود."
+HEAD_SHA="$(git rev-parse HEAD)"
+REMOTE_TAG_INFO="$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" 2>/dev/null || true)"
+if [ -n "$REMOTE_TAG_INFO" ]; then
+    REMOTE_TAG_SHA="$(printf '%s\n' "$REMOTE_TAG_INFO" | awk -v ref="refs/tags/$TAG^{}" '$2 == ref {print $1}')"
+    [ -n "$REMOTE_TAG_SHA" ] || REMOTE_TAG_SHA="$(printf '%s\n' "$REMOTE_TAG_INFO" | awk -v ref="refs/tags/$TAG" '$2 == ref {print $1}')"
+    if [ "$REMOTE_TAG_SHA" != "$HEAD_SHA" ]; then
+        die "تگ immutable $TAG از قبل به commit دیگری اشاره می‌کند؛ برای انتشار جدید versionName و versionCode را افزایش دهید. تگ موجود بازنویسی نمی‌شود."
+    fi
+    info "تگ $TAG از قبل به همین commit اشاره می‌کند؛ انتشار دوباره انجام نمی‌شود."
+else
+    if git show-ref --tags --verify --quiet "refs/tags/$TAG"; then
+        LOCAL_TAG_SHA="$(git rev-list -n1 "$TAG")"
+        [ "$LOCAL_TAG_SHA" = "$HEAD_SHA" ] || die "تگ محلی $TAG به commit دیگری اشاره می‌کند؛ آن را جابه‌جا نمی‌کنیم."
+    else
+        git tag -a "$TAG" -m "SaliSurf-X $TAG" || die "ساخت تگ $TAG ناموفق بود."
+    fi
+    ERRFILE="$(mktemp)"
+    git push origin "refs/tags/$TAG" 2>"$ERRFILE" || die "ارسال تگ نسخه ناموفق بود: $(head -n3 "$ERRFILE")"
+    rm -f "$ERRFILE"; ERRFILE=""
+    info "تگ نسخه $TAG ارسال شد؛ GitHub Actions پس از Build، Release را منتشر می‌کند."
 fi
-if git show-ref --tags --verify --quiet "refs/tags/$TAG"; then
-    die "تگ محلی $TAG از قبل وجود دارد؛ آن را بررسی کنید و برای انتشار تازه نسخه را افزایش دهید."
-fi
-git tag -a "$TAG" -m "SaliSurf-X $TAG" || die "ساخت تگ $TAG ناموفق بود."
-ERRFILE="$(mktemp)"
-git push origin "refs/tags/$TAG" 2>"$ERRFILE" || die "ارسال تگ نسخه ناموفق بود: $(head -n3 "$ERRFILE")"
-rm -f "$ERRFILE"; ERRFILE=""
-info "تگ نسخه $TAG ارسال شد؛ GitHub Actions پس از Build، Release را منتشر می‌کند."
 
 # --- ۶/۸ زیر نظر گرفتن بیلد ----------------------------------------------------
 banner "6/8 بیلد GitHub Actions"
@@ -433,7 +444,7 @@ RUN_URL="https://github.com/$REPO/actions"
 if ask_yes "بیلد را همین‌جا زیر نظر بگیریم تا تمام شود؟ (حدود ۵–۱۰ دقیقه)" "y"; then
     RUN_ID=""
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-        RUN_ID="$(gh run list -R "$REPO" --workflow "Android APK" --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)"
+        RUN_ID="$(gh run list -R "$REPO" --workflow "Android APK" --commit "$HEAD_SHA" --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)"
         [ -n "$RUN_ID" ] && break
         sleep 3
     done
