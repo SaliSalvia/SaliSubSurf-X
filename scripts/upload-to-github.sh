@@ -43,7 +43,6 @@ fi
 command -v git >/dev/null 2>&1 || die "git is unavailable."
 command -v gh >/dev/null 2>&1 || die "gh is unavailable."
 gh auth status >/dev/null 2>&1 || die "Authenticate first: gh auth login"
-git config --local credential.helper '!gh auth git-credential'
 
 [ -f android/app/build.gradle.kts ] || die "Run this script from the SaliSurf-X project root."
 [ -d .github/workflows ] || die ".github/workflows is missing; the uploaded project would have no CI."
@@ -52,6 +51,7 @@ banner "1/4 local repository"
 if [ ! -d .git ]; then
   git init -b main
 fi
+git config --local credential.helper '!gh auth git-credential'
 CURRENT_BRANCH="$(git branch --show-current 2>/dev/null || true)"
 if [ "$CURRENT_BRANCH" != "main" ]; then
   if git show-ref --verify --quiet refs/heads/main; then
@@ -86,8 +86,9 @@ fi
 
 OWNER_REPO="$(printf '%s' "$REMOTE" | sed -E 's#^https://(www\.)?github\.com/##; s#\.git$##; s#/$##')"
 gh repo view "$OWNER_REPO" >/dev/null 2>&1 || die "Target repository is not accessible: $OWNER_REPO"
-if git ls-remote --exit-code origin refs/heads/main >/dev/null 2>&1; then
-  die "The target main branch already exists. This helper is only for an empty repository; clone the canonical repository and push fast-forward instead."
+REMOTE_REFS="$(git ls-remote origin 2>/dev/null || true)"
+if [ -n "$REMOTE_REFS" ]; then
+  die "The target repository already has Git refs (branches or tags). This helper is only for a truly empty repository; clone the canonical repository and push fast-forward instead."
 fi
 
 banner "3/4 fast-forward-only push"
