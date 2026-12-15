@@ -14,6 +14,8 @@ Professional hardening release. Android versionCode 13; backend package/API 1.3.
 - Official releases are published only from `vX.Y.Z` tags that exactly match Android `versionName`. Main-branch pushes create CI artifacts but do not move or overwrite releases.
 - Deploy and Runflare helpers are fast-forward-only. Force pushes are removed; existing remote history is never rewritten by these scripts.
 - GitHub Actions backup workflows are synchronized with the canonical workflows.
+- Gradle 8.14.6 distribution checksum is pinned in the Wrapper properties; CI validates the Wrapper JAR against Gradle's published checksums.
+- Android dependency versions remain on the proven AGP 8.13.2 / API 36 toolchain; the Compose and Core releases that require AGP 9.1 / API 37 are deferred to a separate upgrade.
 - GitHub Pages checks whether the site is enabled and skips with a clear setup notice until the owner selects GitHub Actions in Settings → Pages.
 
 ### Tests
