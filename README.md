@@ -151,8 +151,9 @@ and every response includes an `X-Request-ID` that also appears in the server lo
 
 Open `android/` in Android Studio with JDK 17+, Android SDK Platform 36, and Build Tools 36.0.0.
 The Gradle build uses Kotlin DSL and a version catalog. The **complete Gradle wrapper is committed**
-(`gradlew` + JAR, Gradle 8.14.6), so both CI and local builds (`./gradlew :app:assembleDebug`)
-work without installing anything — the wrapper downloads Gradle itself.
+(`gradlew` + JAR, Gradle 8.14.6). Its distribution is verified against the official SHA-256 checksum,
+and CI independently validates the wrapper JAR before building. Both CI and local builds
+(`./gradlew :app:assembleDebug`) work without installing Gradle globally.
 
 ### Use the app (the 60-second version)
 
