@@ -7,19 +7,24 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Untrusted build code receives read-only repository access. The only job with
+# contents: write is the tag-only release publisher below.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  apk:
+  build:
     name: Build APK (debug + release)
-    # ubuntu-latest migrated to Ubuntu 26 on 2026-10-19 and the Android SDK setup
-    # started failing there (~17 s into the job). Pin the known-good image.
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.release_meta.outputs.version }}
+      tag: ${{ steps.release_meta.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -46,6 +51,29 @@ jobs:
       - name: Set up Gradle (wrapper-driven, with dependency caching)
         uses: gradle/actions/setup-gradle@v5
 
+      - name: Resolve release metadata
+        id: release_meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' android/app/build.gradle.kts | head -n1)"
+          if [ -z "$VERSION" ]; then
+            echo "::error title=Version::could not read versionName from android/app/build.gradle.kts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="$GITHUB_REF_NAME"
+            if [ "$TAG" != "v$VERSION" ]; then
+              echo "::error title=Version mismatch::tag $TAG does not match app version v$VERSION"
+              exit 1
+            fi
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build APKs, run unit tests (signed when secrets are present)
         working-directory: android
         env:
@@ -55,15 +83,12 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          # Important: capture Gradle's own exit code out of the pipeline. (An `|| true` after the
-          # pipeline would reset PIPESTATUS, which previously hid real compiler failures.)
+          # Capture Gradle's exit code from the pipeline; do not mask compiler failures.
           set +e
           ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug 2>&1 | tee build.log
           STATUS=${PIPESTATUS[0]}
           set -e
 
-          # Diagnostics are mirrored as ::error:: annotations: they stay readable in the run
-          # summary and via the API even when log blobs are unavailable.
           if [ "$STATUS" -ne 0 ]; then
             echo "::group::Compiler diagnostics"
             grep -E "^(e: |w: .*warning)" build.log | head -n 80 || true
@@ -79,8 +104,8 @@ jobs:
 
       - name: Collect artifacts
         run: |
+          set -euo pipefail
           mkdir -p dist
-          # Fail loudly with context instead of a bare `cp` error.
           if [ ! -f android/app/build/outputs/apk/debug/app-debug.apk ]; then
             echo "::error title=Missing debug APK::assembleDebug produced no app-debug.apk"
             find android/app/build/outputs -name '*.apk' || true
@@ -102,43 +127,33 @@ jobs:
           fi
           ls -la dist
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v5
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v7
         with:
           name: SaliSurf-X-APKs
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Resolve release metadata
-        if: github.event_name == 'push'
-        id: release_meta
-        run: |
-          # versionName is the single source of truth for the rolling release tag.
-          VERSION="$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' android/app/build.gradle.kts | head -n1)"
-          if [ -z "$VERSION" ]; then
-            echo "::error title=Version::could not read versionName from android/app/build.gradle.kts"
-            exit 1
-          fi
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            TAG="${GITHUB_REF_NAME}"
-          else
-            TAG="v${VERSION}"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+  release:
+    name: Publish version-tagged GitHub Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: SaliSurf-X-APKs
+          path: dist
 
-      - name: Publish APKs to a GitHub Release (main pushes and v* tags)
-        # Every push to main publishes/updates the rolling release for the current
-        # version; v* tags publish a release pinned to the tag. Bump versionName to
-        # mint a fresh tag/release.
-        if: >-
-          github.event_name == 'push' &&
-          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+      - name: Publish APKs
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.release_meta.outputs.tag }}
-          name: SaliSurf-X ${{ steps.release_meta.outputs.tag }}
+          tag_name: ${{ needs.build.outputs.tag }}
+          name: SaliSurf-X ${{ needs.build.outputs.tag }}
           files: dist/*.apk
           generate_release_notes: true
           make_latest: true
