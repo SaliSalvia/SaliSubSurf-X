@@ -10,12 +10,12 @@
 
 **An evidence-aware geospatial workspace for exploring satellite and terrain observations.**
 
-> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.4**; the full SaliSurf-X identity, mother logo, wordmark, and signature are included in-app.
+> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.5** (versionCode 13); the backend package/API version is **1.3.2**.
 
 SaliSurf-X is an Android-first project for selecting survey areas, organizing geospatial
-observations, and analysing verified satellite/terrain products. The interactive project
-[interactive presentation](presentation/index.html). It is **not** a remote subsurface
-scanner. Satellite imagery does not directly identify buried metal objects, tunnels, cavities, or
+observations, and analysing verified satellite/terrain products. Explore the
+[interactive project presentation](presentation/index.html). SaliSurf-X is **not** a remote
+subsurface scanner. Satellite imagery does not directly identify buried metal objects, tunnels, cavities, or
 their depth. The project therefore focuses on mapping, region geometry, data provenance, and
 defensible surface indicators.
 
@@ -66,18 +66,19 @@ presentation/  Interactive project presentation and local visual assets
 
 ### One command from Termux (recommended)
 
-Put the project ZIP in your phone's **Download** folder, then in Termux (with `gh` already
-logged in — see [docs/SIGNING-TERMUX.md](docs/SIGNING-TERMUX.md)):
+For the canonical project, work from a real clone rather than an exported ZIP. In Termux
+(with `gh` already logged in — see [docs/SIGNING-TERMUX.md](docs/SIGNING-TERMUX.md)):
 
 ```bash
-bash salisurf-x-deploy.sh
+gh repo clone SaliSalvia/SaliSubSurf-X "$HOME/SaliSubSurf-X-src"
+cd "$HOME/SaliSubSurf-X-src"
+bash scripts/salisurf-x-deploy.sh
 ```
 
-The script is fully interactive and does **everything**: reuses the canonical
-`SaliSalvia/SaliSubSurf-X` repository by default (creating it only for a fresh setup),
-extracts and pushes the project, creates your personal signing keystore right in the terminal
-(hidden password prompts), registers the four signing secrets, watches the Actions build, waits
-for the GitHub Release — and downloads the final APK(s) back to your Download folder.
+The script configures signing secrets, commits local changes, and pushes only when the update is
+a fast-forward. If the remote history is newer or unrelated, it stops without rewriting anything.
+It then creates the matching immutable `vX.Y.Z` tag, watches the tagged build, and can download
+the resulting APKs. Use an exported ZIP only when bootstrapping a genuinely new, empty repository.
 
 ### Step by step (the manual equivalent)
 
@@ -95,10 +96,10 @@ for the GitHub Release — and downloads the final APK(s) back to your Download 
    * `SaliSurf-X-release-signed.apk` — **if you added signing secrets**, otherwise
      `SaliSurf-X-release-unsigned.apk`
    * It also runs the app's unit tests on every build.
-4. **Every push to `main` also publishes a GitHub Release** (tag `v` + the `versionName` from
-   `android/app/build.gradle.kts`) with both APKs attached — no manual tagging needed. Pushing a
-   `v*` tag publishes a release pinned to that tag. Bump the version to mint a fresh release.
-5. Download the APKs from the Releases page (or the run's *Artifacts*).
+4. A push to `main` produces CI build artifacts only. To publish an official release, increase
+   both `versionName` and `versionCode`, then push an annotated `vX.Y.Z` tag whose version
+   exactly matches `versionName`. Only that tag-triggered workflow receives release-write access.
+5. Download development APKs from the run's *Artifacts* or official APKs from the Releases page.
 
 ### Sign releases with your own key (Termux)
 
@@ -120,6 +121,13 @@ bash scripts/termux-sign.sh
 | `KEYSTORE_PASSWORD` | Keystore password |
 | `KEY_ALIAS` | Key alias |
 | `KEY_PASSWORD` | Key password (for PKCS12 = keystore password) |
+
+## Publish the interactive presentation
+
+All static presentation files and local assets live in `presentation/`. One-time repository
+setup is required: open **Settings → Pages → Build and deployment → Source** and select
+**GitHub Actions**. The workflow checks this setting and skips cleanly until it is enabled;
+subsequent pushes to `main` publish the presentation automatically.
 
 ## Run the backend
 
@@ -153,8 +161,8 @@ work without installing anything — the wrapper downloads Gradle itself.
 3. **Trace.** Tap 3–10 corners. The boundary is drawn as a **red-and-black dashed** ring over a
    faint gold fill, and live area/perimeter update as you go. *Undo* removes the last corner.
 4. **Collect.** Press **Collect data**. One run validates the polygon with the server, searches the
-   configured Sentinel-2 acquisition window and cloud-cover threshold, and then fetches the terrain indicators
-   automatically. A staged overlay shows which step is running.
+   configured Sentinel-2 acquisition window and cloud-cover threshold, then fetches the terrain
+   indicators automatically. A staged overlay shows which step is running.
 5. **Read the report.** You land on **Results** with the validation, the catalog and the terrain
    metrics (elevation, slope, roughness, surface-anomaly score). **Share** or **Copy** exports the
    run as plain text — the scientific caveat is always included.
