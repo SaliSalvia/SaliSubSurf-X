@@ -4,10 +4,12 @@
 > این راهنما دو زبانه است: فارسی اول، سپس English.
 > This guide is bilingual: Persian first, then English.
 
-> **میان‌بر:** برای کل مسیر (ساخت ریپو + پوش + کلید + ریلیز + دانلود APK) فقط
-> `bash salisurf-x-deploy.sh` را اجرا کنید — این سند حالت دستی/گام‌به‌گام همان کار است.
-> **Shortcut:** for the whole pipeline (repo + push + key + release + APK download) just run
-> `bash salisurf-x-deploy.sh` — this document is the manual, step-by-step equivalent.
+> **میان‌بر برای مخزن canonical:** ابتدا ریپوی مادر را clone کنید و سپس اسکریپت را اجرا کنید:
+> `gh repo clone SaliSalvia/SaliSubSurf-X "$HOME/SaliSubSurf-X-src"`
+> `cd "$HOME/SaliSubSurf-X-src" && bash scripts/salisurf-x-deploy.sh`
+> این اسکریپت فقط fast-forward push انجام می‌دهد؛ تاریخچهٔ remote را بازنویسی نمی‌کند.
+> **Canonical-repository shortcut:** clone `SaliSalvia/SaliSubSurf-X` first, then run
+> `bash scripts/salisurf-x-deploy.sh`. The helper refuses non-fast-forward pushes.
 
 ---
 
@@ -84,9 +86,9 @@ wc -c "$HOME/keystore.b64"   # حدود ۷ هزار کاراکتر برای کل
 ```bash
 pkg install -y gh
 gh auth login          # GitHub.com → HTTPS → Login with a web browser (یا token)
-gh secret set KEYSTORE_BASE64 < "$HOME/keystore.b64"
+gh secret set KEYSTORE_BASE64 -R SaliSalvia/SaliSubSurf-X < "$HOME/keystore.b64"
 gh secret set KEYSTORE_PASSWORD     # بعد Enter، رمز keystore را paste کنید
-gh secret set KEY_ALIAS --body "salisurf-x"
+gh secret set KEY_ALIAS -R SaliSalvia/SaliSubSurf-X --body "salisurf-x"
 gh secret set KEY_PASSWORD          # برای PKCS12 همان رمز keystore
 ```
 
@@ -104,14 +106,12 @@ gh secret set KEY_PASSWORD          # برای PKCS12 همان رمز keystore
 
 ### ۵) نتیجه: بیلد خودکار امضاشده
 
-با وجود این ۴ Secret، ورک‌فلو `Android APK` در هر push:
-
-1. `SaliSurf-X-debug.apk` (بدون امضای release — برای تست)
-2. `SaliSurf-X-release-signed.apk` ← **با امضای شخصی شما**
-
-را می‌سازد و در بخش Artifacts همان run قرار می‌دهد. هر push به شاخه‌ی `main` نیز خودکار یک
-**GitHub Release** (تگ `v` + نسخه‌ی `versionName`، مثلا `v1.5.0`) با هر دو APK می‌سازد —
-دیگر نیازی به زدن دستی تگ نیست (تگ `v*` همچنان ریلیز پین‌شده به همان تگ می‌دهد).
+با وجود این ۴ Secret، ورک‌فلو `Android APK` در pushها و Pull Requestها APKهای Debug و Release را
+می‌سازد و در بخش Artifacts همان run قرار می‌دهد. push به شاخهٔ `main` فقط Build/Artifacts می‌سازد.
+**GitHub Release رسمی فقط با تگ نسخه** منتشر می‌شود: ابتدا `versionName` و `versionCode` را در
+`android/app/build.gradle.kts` افزایش دهید، سپس تگ annotated با همان نسخه بسازید؛ مثلاً
+`git tag -a v1.6.5 -m "SaliSurf-X v1.6.5" && git push origin v1.6.5`.
+تگ باید دقیقاً با `versionName` برابر باشد و تگ‌های قبلی هرگز جابه‌جا نمی‌شوند.
 
 > اگر Secrets را تنظیم نکنید، ورک‌فلو همچنان کار می‌کند و به‌جای نسخه امضاشده،
 > `SaliSurf-X-release-unsigned.apk` می‌دهد — بعد می‌توانید خودتان در ترموکس امضا کنید (بخش ۶).
@@ -205,9 +205,9 @@ Via `gh` in Termux:
 pkg install -y gh
 gh auth login
 gh secret set KEYSTORE_BASE64 < "$HOME/keystore.b64"
-gh secret set KEYSTORE_PASSWORD     # paste at prompt
+gh secret set KEYSTORE_PASSWORD -R SaliSalvia/SaliSubSurf-X # paste at prompt
 gh secret set KEY_ALIAS --body "salisurf-x"
-gh secret set KEY_PASSWORD          # = keystore password for PKCS12
+gh secret set KEY_PASSWORD -R SaliSalvia/SaliSubSurf-X # = keystore password for PKCS12
 ```
 
 Or via the web UI: *Settings → Secrets and variables → Actions → New repository secret*:
@@ -215,11 +215,13 @@ Or via the web UI: *Settings → Secrets and variables → Actions → New repos
 
 ### 5) Result
 
-Every push now produces `SaliSurf-X-debug.apk` **and** `SaliSurf-X-release-signed.apk`
-in the run artifacts; every push to `main` also publishes a rolling **GitHub Release**
-(tag `v` + `versionName`, e.g. `v1.5.0`) with both APKs attached — no manual tagging
-needed (`v*` tags still pin a release to the tag). Without secrets the workflow still
-succeeds and yields `SaliSurf-X-release-unsigned.apk`.
+Every push and pull request builds Debug and Release APKs and uploads them as workflow
+artifacts. A push to `main` does **not** publish a GitHub Release. Official releases are
+tag-only: bump both `versionName` and `versionCode`, then create and push an annotated
+`vX.Y.Z` tag whose version exactly matches `versionName`. For example:
+`git tag -a v1.6.5 -m "SaliSurf-X v1.6.5" && git push origin v1.6.5`.
+Existing version tags are immutable and must never be moved or overwritten. Without signing
+secrets, the workflow uploads an unsigned Release APK artifact.
 
 ### 6) Alternative: sign locally in Termux
 
