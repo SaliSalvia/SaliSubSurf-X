@@ -47,6 +47,7 @@ class CatalogRequest(BaseModel):
     date_to: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     max_cloud_percent: float = Field(30.0, ge=0.0, le=100.0)
     max_results: int = Field(15, ge=1, le=25)
+    skip: int = Field(0, ge=0, le=100_000)
 
     @field_validator("polygon")
     @classmethod
@@ -77,6 +78,7 @@ class CatalogResponse(BaseModel):
     region: RegionCheckOut
     products: List[ProductSummary] = []
     total_matched: int = 0
+    next_skip: Optional[int] = None
     provenance: List[ProvenanceNote] = []
     warnings: List[str] = []
 

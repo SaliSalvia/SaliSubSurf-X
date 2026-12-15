@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.6.4] - 2026-12-15
+
+Android reliability and catalog usability release. Scientific processing models are unchanged; the catalog API adds backward-compatible offset paging.
+
+### Added
+- **Process-restorable region drafts**: the in-progress polygon is saved through Android's `SavedStateHandle`, so it survives activity recreation and system process recreation.
+- **Configurable Sentinel-2 catalog filters**: users can persist a 30/90/180-day acquisition window and a 0–100% maximum scene-cloud threshold; the next collection run uses those preferences instead of fixed values.
+- **Paginated Copernicus catalog results**: load additional OData pages from the Results screen while preserving the original region, acquisition window and cloud-cover threshold.
+- The Explore/Trace map mode is restored across configuration changes.
+- Focused unit tests cover lossless coordinate restoration, malformed saved values, coordinate bounds, and the 10-vertex cap.
+- Termux APK deployment, Runflare deployment, and signing helpers now target the canonical `SaliSubSurf-X` repository by default, rather than creating or targeting sibling repositories.
+- The interactive HTML presentation and its local assets are included in `presentation/`, with a GitHub Pages deployment workflow.
+
+### Fixed
+- Restored drafts are validated defensively; malformed or out-of-range saved coordinates are discarded instead of crashing the app.
+
+
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

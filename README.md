@@ -10,12 +10,11 @@
 
 **An evidence-aware geospatial workspace for exploring satellite and terrain observations.**
 
-> Formerly known as *SubsurfaceExplorer / Sal-Subsurf* — v1.5.0 introduced the
-> **SaliSurf-X** brand; v1.6.0 brings the full brand identity (mother logo, wordmark,
-> and signature) in-app. Same app, same package id, upgraded design system.
+> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.4**; the full SaliSurf-X identity, mother logo, wordmark, and signature are included in-app.
 
 SaliSurf-X is an Android-first project for selecting survey areas, organizing geospatial
-observations, and analysing verified satellite/terrain products. It is **not** a remote subsurface
+observations, and analysing verified satellite/terrain products. The interactive project
+[interactive presentation](presentation/index.html). It is **not** a remote subsurface
 scanner. Satellite imagery does not directly identify buried metal objects, tunnels, cavities, or
 their depth. The project therefore focuses on mapping, region geometry, data provenance, and
 defensible surface indicators.
@@ -24,8 +23,11 @@ defensible surface indicators.
 
 * Native Android app (Kotlin, Jetpack Compose, Material 3, MapLibre Native 11).
 * Region sketching on an interactive map (3–10 vertices, undo, clear, live area estimate).
+* In-progress region drafts survive activity/process recreation through Android saved state.
 * FastAPI backend with strict polygon validation and live Sentinel-2 L2A catalog metadata search
   (Copernicus Data Space Ecosystem, anonymous access, no API key).
+* Persistent Sentinel-2 search preferences: 30/90/180-day acquisition window and a 0–100% cloud-cover threshold.
+* Paginated Copernicus catalog results; additional OData pages retain the original region and filters.
 * **Deep temporal processing (v1.3.0)** — real Sentinel-2 L2A pixel analysis via the Copernicus
   Process API: per-date 8-band stacks, SCL cloud masking, 7 spectral indices, robust multi-date
   statistics (median/MAD z-scores, persistence, Theil–Sen trend), an unsupervised anomaly model
@@ -56,7 +58,8 @@ interpretation are **not** implemented, by design. The UI never fabricates resul
 android/       Android application (Kotlin + Compose + MapLibre)
 backend/       Python geospatial API (FastAPI)
 docs/          Architecture, science scope, operations, signing, roadmap
-.github/       CI/CD: APK build workflow + backend tests
+presentation/  Interactive project presentation and local visual assets
+.github/       CI/CD: APK build, backend tests and Pages deployment
 ```
 
 ## Build the APK (GitHub Actions — fully automatic)
@@ -70,14 +73,16 @@ logged in — see [docs/SIGNING-TERMUX.md](docs/SIGNING-TERMUX.md)):
 bash salisurf-x-deploy.sh
 ```
 
-The script is fully interactive and does **everything**: creates a new `SaliSurf-X` repository,
+The script is fully interactive and does **everything**: reuses the canonical
+`SaliSalvia/SaliSubSurf-X` repository by default (creating it only for a fresh setup),
 extracts and pushes the project, creates your personal signing keystore right in the terminal
 (hidden password prompts), registers the four signing secrets, watches the Actions build, waits
 for the GitHub Release — and downloads the final APK(s) back to your Download folder.
 
 ### Step by step (the manual equivalent)
 
-1. Create a new **empty** GitHub repository (public recommended — Actions are free and unlimited).
+1. Use the existing canonical repository `SaliSalvia/SaliSubSurf-X`. Only create a new empty
+   repository when setting up a genuinely new installation.
 2. Upload the contents of this folder to the repository — **push with `git`** (recommended, keeps
    the hidden `.github/` workflow folder):
    ```bash
@@ -148,7 +153,7 @@ work without installing anything — the wrapper downloads Gradle itself.
 3. **Trace.** Tap 3–10 corners. The boundary is drawn as a **red-and-black dashed** ring over a
    faint gold fill, and live area/perimeter update as you go. *Undo* removes the last corner.
 4. **Collect.** Press **Collect data**. One run validates the polygon with the server, searches the
-   last 90 days of Sentinel-2 catalog (< 30 % cloud), and then fetches the terrain indicators
+   configured Sentinel-2 acquisition window and cloud-cover threshold, and then fetches the terrain indicators
    automatically. A staged overlay shows which step is running.
 5. **Read the report.** You land on **Results** with the validation, the catalog and the terrain
    metrics (elevation, slope, roughness, surface-anomaly score). **Share** or **Copy** exports the

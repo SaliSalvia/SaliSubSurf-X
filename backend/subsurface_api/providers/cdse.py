@@ -88,14 +88,18 @@ def search_products(
     max_cloud_percent: float = 30.0,
     max_results: int = 15,
     timeout: float = 45.0,
+    skip: int = 0,
 ) -> Dict[str, Any]:
-    """Query the catalog and return ``{products, total_matched, provenance, warnings}``."""
+    """Query one OData page and return products, count, next offset and provenance."""
+    page_size = max(1, min(int(max_results), MAX_RESULTS_LIMIT))
+    offset = max(0, min(int(skip), 100_000))
     params = {
         "$filter": build_filter(ring, date_from, date_to),
         "$expand": "Attributes",
         "$orderby": "ContentDate/Start desc",
-        "$top": max(1, min(int(max_results), MAX_RESULTS_LIMIT)),
-        # Ask for the full match count: $top only pages the returned products.
+        "$top": page_size,
+        "$skip": offset,
+        # Ask for the full match count: $top/$skip page the returned products.
         "$count": "true",
     }
     resp: requests.Response | None = None
@@ -145,11 +149,14 @@ def search_products(
     try:
         total_matched = int(payload.get("@odata.count"))
     except (TypeError, ValueError):
-        total_matched = len(products)
+        total_matched = offset + len(raw)
+
+    next_skip = offset + len(raw) if offset + len(raw) < total_matched else None
 
     return {
         "products": kept,
         "total_matched": total_matched,
+        "next_skip": next_skip,
         "provenance": [
             {
                 "provider": PROVIDER,

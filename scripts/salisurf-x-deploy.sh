@@ -20,14 +20,14 @@
 # یا اگر پروژه از قبل استخراج شده، از ریشه‌ی همان پوشه:
 #   bash scripts/salisurf-x-deploy.sh
 #
-# English: one-shot deploy — create repo SaliSurf-X, push, interactively create
+# English: one-shot deploy — use canonical repo SaliSubSurf-X, push, interactively create
 # a personal signing keystore (passwords entered hidden in this terminal), let
 # the workflow build + release the APK, then download it to the Download folder.
 # =============================================================================
 set -euo pipefail
 
 # --- ثابت‌ها ---------------------------------------------------------------
-REPO_NAME_DEFAULT="SaliSurf-X"
+REPO_NAME_DEFAULT="SaliSubSurf-X"
 ALIAS_DEFAULT="salisurf-x"
 VALIDITY=10950          # ≈ ۳۰ سال — یک بار برای همیشه بسازید و نگه دارید
 KEYSIZE=4096            # RSA-4096

@@ -26,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +36,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +58,7 @@ import com.salsalvia.subsurf.AppViewModel
 import com.salsalvia.subsurf.BuildConfig
 import com.salsalvia.subsurf.R
 import com.salsalvia.subsurf.UiState
+import com.salsalvia.subsurf.data.SettingsStore
 import com.salsalvia.subsurf.data.ThemeMode
 import com.salsalvia.subsurf.ui.components.CardHeader
 import com.salsalvia.subsurf.ui.components.Hairline
@@ -65,6 +69,7 @@ import com.salsalvia.subsurf.ui.components.SettingsTile
 import com.salsalvia.subsurf.ui.components.SubsurfCard
 import com.salsalvia.subsurf.ui.icons.SubsurfIcons
 import com.salsalvia.subsurf.ui.theme.Dims
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -75,6 +80,9 @@ fun SettingsScreen(
     var url by remember(state.apiBaseUrl) { mutableStateOf(state.apiBaseUrl) }
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<TestResult?>(null) }
+    var cloudCoverPercent by remember(state.catalogMaxCloudPercent) {
+        mutableFloatStateOf(state.catalogMaxCloudPercent.toFloat())
+    }
 
     val trimmed = url.trim()
     val urlValid = trimmed.length > 8 &&
@@ -264,6 +272,88 @@ fun SettingsScreen(
                     icon = SubsurfIcons.Globe,
                     title = stringResource(R.string.settings_language_title),
                     subtitle = stringResource(R.string.settings_language_desc),
+                )
+            }
+
+            // ---------------------------------------------------------------- //
+            // Sentinel-2 catalog search preferences
+            // ---------------------------------------------------------------- //
+            SubsurfCard {
+                CardHeader(
+                    title = stringResource(R.string.settings_catalog_title),
+                    icon = SubsurfIcons.Satellite,
+                    trailing = {
+                        Pill(
+                            text = stringResource(
+                                R.string.settings_catalog_cloud_value,
+                                cloudCoverPercent.roundToInt(),
+                            ),
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    },
+                )
+                Text(
+                    stringResource(R.string.settings_catalog_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SettingsTile(
+                    icon = SubsurfIcons.Globe,
+                    title = stringResource(R.string.settings_catalog_window_title),
+                    subtitle = stringResource(
+                        R.string.settings_catalog_window_selected,
+                        state.catalogLookbackDays,
+                    ),
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Dims.xs),
+                ) {
+                    SettingsStore.SUPPORTED_CATALOG_LOOKBACK_DAYS.sorted().forEach { days ->
+                        FilterChip(
+                            selected = state.catalogLookbackDays == days,
+                            onClick = { vm.setCatalogLookbackDays(days) },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (days) {
+                                            30 -> R.string.settings_catalog_days_30
+                                            180 -> R.string.settings_catalog_days_180
+                                            else -> R.string.settings_catalog_days_90
+                                        },
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+                Hairline()
+                Text(
+                    stringResource(R.string.settings_catalog_cloud_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    stringResource(
+                        R.string.settings_catalog_cloud_value,
+                        cloudCoverPercent.roundToInt(),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = cloudCoverPercent,
+                    onValueChange = { cloudCoverPercent = it },
+                    onValueChangeFinished = {
+                        vm.setCatalogMaxCloudPercent(cloudCoverPercent.roundToInt())
+                    },
+                    valueRange = 0f..100f,
+                    steps = 9,
+                )
+                Text(
+                    stringResource(R.string.settings_catalog_next_run),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 

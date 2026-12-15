@@ -2,6 +2,7 @@ package com.salsalvia.subsurf
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.salsalvia.subsurf.data.ApiClient
 import com.salsalvia.subsurf.data.CatalogRequest
@@ -12,6 +13,7 @@ import com.salsalvia.subsurf.data.CatalogResponse
 import com.salsalvia.subsurf.data.TerrainResponse
 import com.salsalvia.subsurf.data.ValidationResponse
 import com.salsalvia.subsurf.geo.GeoMath
+import com.salsalvia.subsurf.geo.RegionDraftStore
 import com.salsalvia.subsurf.geo.Vertex
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,9 +30,16 @@ data class UiState(
     val message: String? = null,
     val validation: ValidationResponse? = null,
     val catalog: CatalogResponse? = null,
+    val catalogQuery: CatalogRequest? = null,
+    val catalogLoadingMore: Boolean = false,
+    val catalogNextPageError: String? = null,
     val terrain: TerrainResponse? = null,
     /** Purely presentational: how the user wants light/dark resolved. */
     val themeMode: ThemeMode = ThemeMode.DARK,
+    /** Default acquisition window for the next Sentinel-2 catalog search. */
+    val catalogLookbackDays: Int = SettingsStore.DEFAULT_CATALOG_LOOKBACK_DAYS,
+    /** Maximum scene-level cloud cover percentage for the next catalog search. */
+    val catalogMaxCloudPercent: Int = SettingsStore.DEFAULT_CATALOG_MAX_CLOUD_PERCENT,
     /** Human-readable failure of the last collection step, if any (drives the retry UI). */
     val runError: String? = null,
     /** Area text captured when the run started, so the report can echo it. */
@@ -55,11 +64,18 @@ data class UiState(
     val isCollecting: Boolean get() = busy || terrainBusy
 }
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
+    private val regionDraftStore = RegionDraftStore(savedStateHandle)
     private val _state = MutableStateFlow(
-        UiState(apiBaseUrl = settings.apiBaseUrl, themeMode = settings.themeMode),
+        UiState(
+            vertices = regionDraftStore.restore(),
+            apiBaseUrl = settings.apiBaseUrl,
+            themeMode = settings.themeMode,
+            catalogLookbackDays = settings.catalogLookbackDays,
+            catalogMaxCloudPercent = settings.catalogMaxCloudPercent,
+        ),
     )
     val state: StateFlow<UiState> = _state
 
@@ -103,33 +119,68 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 s.vertices.size >= GeoMath.MAX_VERTICES ->
                     s.copy(message = res(R.string.max_vertices))
-                else -> s.copy(
-                    vertices = s.vertices + Vertex(lat, lon),
-                    validation = null,
-                    catalog = null,
-                    terrain = null,
-                )
+                else -> {
+                    val vertices = s.vertices + Vertex(lat, lon)
+                    regionDraftStore.save(vertices)
+                    s.copy(
+                        vertices = vertices,
+                        validation = null,
+                        catalog = null,
+                        catalogQuery = null,
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
+                        terrain = null,
+                    )
+                }
             }
         }
     }
 
     fun undo() = _state.update {
+        val vertices = it.vertices.dropLast(1)
+        regionDraftStore.save(vertices)
         it.copy(
-            vertices = it.vertices.dropLast(1),
+            vertices = vertices,
             validation = null,
             catalog = null,
+            catalogQuery = null,
+            catalogLoadingMore = false,
+            catalogNextPageError = null,
             terrain = null,
         )
     }
 
     fun clear() = _state.update {
-        it.copy(vertices = emptyList(), validation = null, catalog = null, terrain = null)
+        regionDraftStore.save(emptyList())
+        it.copy(
+            vertices = emptyList(),
+            validation = null,
+            catalog = null,
+            catalogQuery = null,
+            catalogLoadingMore = false,
+            catalogNextPageError = null,
+            terrain = null,
+        )
     }
 
     /** Cycles / selects the appearance mode; the choice is remembered locally. */
     fun setThemeMode(mode: ThemeMode) {
         settings.themeMode = mode
         _state.update { it.copy(themeMode = mode) }
+    }
+
+    /** Persist the acquisition lookback used by the next collection run. */
+    fun setCatalogLookbackDays(days: Int) {
+        val normalized = SettingsStore.normalizeCatalogLookbackDays(days)
+        settings.catalogLookbackDays = normalized
+        _state.update { it.copy(catalogLookbackDays = normalized) }
+    }
+
+    /** Persist the scene-level maximum cloud cover used by the next collection run. */
+    fun setCatalogMaxCloudPercent(percent: Int) {
+        val normalized = SettingsStore.normalizeCatalogMaxCloudPercent(percent)
+        settings.catalogMaxCloudPercent = normalized
+        _state.update { it.copy(catalogMaxCloudPercent = normalized) }
     }
 
     fun saveBaseUrl(url: String) {
@@ -173,6 +224,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 message = null,
                 runError = null,
                 terrain = null,
+                catalog = null,
+                catalogQuery = null,
+                catalogLoadingMore = false,
+                catalogNextPageError = null,
                 runAreaLabel = formatArea(current.vertices),
                 runId = it.runId + 1,
             )
@@ -202,15 +257,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 val today = LocalDate.now()
-                val catalog = api.catalogSearch(
-                    CatalogRequest(
-                        polygon = payload,
-                        dateFrom = today.minusDays(90).toString(),
-                        dateTo = today.toString(),
-                        maxCloudPercent = 30.0,
-                        maxResults = 12,
-                    )
+                val catalogQuery = CatalogRequest(
+                    polygon = payload,
+                    dateFrom = today.minusDays(current.catalogLookbackDays.toLong()).toString(),
+                    dateTo = today.toString(),
+                    maxCloudPercent = current.catalogMaxCloudPercent.toDouble(),
+                    maxResults = 12,
                 )
+                val catalog = api.catalogSearch(catalogQuery)
                 if (!isCurrentSketch(payload)) {
                     _state.update { it.copy(busy = false) }
                     return@launch
@@ -220,6 +274,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         busy = false,
                         validation = validation,
                         catalog = catalog,
+                        catalogQuery = catalogQuery,
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
                         analysisSeq = it.analysisSeq + 1,
                     )
                 }
@@ -238,6 +295,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun isCurrentSketch(payload: List<List<Double>>): Boolean =
         polygonPayload() == payload
+
+    /** Fetch the next Copernicus OData page without changing the original search filters. */
+    fun loadMoreCatalogProducts() {
+        val current = _state.value
+        val query = current.catalogQuery ?: return
+        val nextSkip = current.catalog?.nextSkip ?: return
+        if (current.catalogLoadingMore) return
+
+        val payload = current.vertices.map { listOf(it.lon, it.lat) }
+        if (payload.size < GeoMath.MIN_VERTICES || query.polygon != payload) return
+
+        _state.update { it.copy(catalogLoadingMore = true, catalogNextPageError = null) }
+        viewModelScope.launch {
+            try {
+                val page = ApiClient.api(_state.value.apiBaseUrl)
+                    .catalogSearch(query.copy(skip = nextSkip))
+                _state.update { state ->
+                    val currentPayload = state.vertices.map { listOf(it.lon, it.lat) }
+                    // A previous page response must never be attached to a newer catalog query,
+                    // even when the user has kept the same polygon but changed its filters.
+                    if (state.catalogQuery != query || currentPayload != payload) {
+                        return@update state
+                    }
+                    val existing = state.catalog
+                        ?: return@update state.copy(catalogLoadingMore = false)
+                    state.copy(
+                        catalog = existing.copy(
+                            products = (existing.products + page.products).distinctBy { it.id },
+                            totalMatched = page.totalMatched,
+                            nextSkip = page.nextSkip,
+                            provenance = page.provenance.ifEmpty { existing.provenance },
+                            warnings = (existing.warnings + page.warnings).distinct(),
+                        ),
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = userMessage(e)
+                _state.update { state ->
+                    val currentPayload = state.vertices.map { listOf(it.lon, it.lat) }
+                    if (state.catalogQuery != query || currentPayload != payload) {
+                        state
+                    } else {
+                        state.copy(
+                            catalogLoadingMore = false,
+                            catalogNextPageError = detail,
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     fun computeTerrain() {
         if (_state.value.terrainBusy) return

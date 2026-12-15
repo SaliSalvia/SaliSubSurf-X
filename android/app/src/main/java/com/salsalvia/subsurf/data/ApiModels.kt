@@ -34,6 +34,7 @@ data class CatalogRequest(
     @SerialName("date_to") val dateTo: String,
     @SerialName("max_cloud_percent") val maxCloudPercent: Double = 30.0,
     @SerialName("max_results") val maxResults: Int = 15,
+    @SerialName("skip") val skip: Int = 0,
 )
 
 @Serializable
@@ -59,6 +60,7 @@ data class CatalogResponse(
     @SerialName("region") val region: ValidationResponse,
     @SerialName("products") val products: List<ProductSummary> = emptyList(),
     @SerialName("total_matched") val totalMatched: Int = 0,
+    @SerialName("next_skip") val nextSkip: Int? = null,
     @SerialName("provenance") val provenance: List<ProvenanceNote> = emptyList(),
     @SerialName("warnings") val warnings: List<String> = emptyList(),
 )

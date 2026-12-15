@@ -220,7 +220,12 @@ def catalog_search(req: CatalogRequest) -> CatalogResponse:
     ring = _ring(req.polygon)
     try:
         result = cdse.search_products(
-            ring, req.date_from, req.date_to, req.max_cloud_percent, req.max_results
+            ring,
+            req.date_from,
+            req.date_to,
+            req.max_cloud_percent,
+            req.max_results,
+            skip=req.skip,
         )
     except RuntimeError as exc:
         log.warning("Catalog search failed: %s", exc)
@@ -229,6 +234,7 @@ def catalog_search(req: CatalogRequest) -> CatalogResponse:
         region=_check_out(check),
         products=result["products"],
         total_matched=result["total_matched"],
+        next_skip=result.get("next_skip"),
         provenance=result["provenance"],
         warnings=check.warnings + result["warnings"],
     )
