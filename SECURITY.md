@@ -20,6 +20,8 @@ vulnerability) instead of a public issue. You can expect an initial response wit
   repository never contains keystores; `.gitignore` blocks `*.keystore`, `*.jks`, and `*.b64`.
 * The Android build/test job has read-only GitHub token permissions. Only the tag-only release
   job receives `contents: write`; pull-request builds never receive release-write permission.
+* Gradle Wrapper distributions are verified with an official SHA-256 checksum, and CI runs
+  Gradle's Wrapper JAR validation action before executing the build.
 
 ## Operational notes
 
