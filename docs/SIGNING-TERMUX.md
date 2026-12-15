@@ -87,9 +87,9 @@ wc -c "$HOME/keystore.b64"   # حدود ۷ هزار کاراکتر برای کل
 pkg install -y gh
 gh auth login          # GitHub.com → HTTPS → Login with a web browser (یا token)
 gh secret set KEYSTORE_BASE64 -R SaliSalvia/SaliSubSurf-X < "$HOME/keystore.b64"
-gh secret set KEYSTORE_PASSWORD     # بعد Enter، رمز keystore را paste کنید
+gh secret set KEYSTORE_PASSWORD -R SaliSalvia/SaliSubSurf-X # بعد Enter، رمز keystore را paste کنید
 gh secret set KEY_ALIAS -R SaliSalvia/SaliSubSurf-X --body "salisurf-x"
-gh secret set KEY_PASSWORD          # برای PKCS12 همان رمز keystore
+gh secret set KEY_PASSWORD -R SaliSalvia/SaliSubSurf-X # برای PKCS12 همان رمز keystore
 ```
 
 **روش B — از وب:**
