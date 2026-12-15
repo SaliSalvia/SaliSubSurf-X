@@ -78,6 +78,45 @@ def test_catalog_search_ok():
     assert body["provenance"]
 
 
+def test_catalog_search_forwards_offset_and_returns_next_page():
+    today = date.today()
+    payload = {
+        "polygon": SQUARE,
+        "date_from": str(today - timedelta(days=30)),
+        "date_to": str(today),
+        "max_cloud_percent": 30.0,
+        "max_results": 5,
+        "skip": 10,
+    }
+    with patch("subsurface_api.providers.cdse.search_products") as fake:
+        fake.return_value = {
+            "products": [FAKE_PRODUCT],
+            "total_matched": 21,
+            "next_skip": 15,
+            "provenance": [{"provider": "Copernicus Data Space Ecosystem"}],
+            "warnings": [],
+        }
+        response = client.post("/api/v1/regions/catalog-search", json=payload)
+
+    assert response.status_code == 200
+    assert fake.call_args.kwargs["skip"] == 10
+    assert response.json()["next_skip"] == 15
+
+
+def test_catalog_search_rejects_out_of_range_offset():
+    today = date.today()
+    response = client.post(
+        "/api/v1/regions/catalog-search",
+        json={
+            "polygon": SQUARE,
+            "date_from": str(today - timedelta(days=30)),
+            "date_to": str(today),
+            "skip": 100_001,
+        },
+    )
+    assert response.status_code == 422
+
+
 def test_catalog_search_rejects_invalid_region():
     today = date.today()
     payload = {
