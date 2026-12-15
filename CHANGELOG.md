@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.6.5] - 2026-12-15
+
+Professional hardening release. Android versionCode 13; backend package/API 1.3.2.
+
+### Fixed
+- StateFlow updates are now pure: SavedStateHandle persistence occurs after atomic state updates, not inside retryable update lambdas.
+- Pydantic response models use factories for mutable list/dictionary defaults.
+- README, presentation, deployment and signing guidance now reflects the current canonical repository and release process.
+
+### Security and operations
+- Android build/test jobs have read-only repository permissions; only a separate version-tagged release job receives `contents: write`.
+- Official releases are published only from `vX.Y.Z` tags that exactly match Android `versionName`. Main-branch pushes create CI artifacts but do not move or overwrite releases.
+- Deploy and Runflare helpers are fast-forward-only. Force pushes are removed; existing remote history is never rewritten by these scripts.
+- GitHub Actions backup workflows are synchronized with the canonical workflows.
+- GitHub Pages checks whether the site is enabled and skips with a clear setup notice until the owner selects GitHub Actions in Settings → Pages.
+
+### Tests
+- Added API-level coverage for forwarding catalog pagination offsets, returning the next offset, and rejecting out-of-range offsets.
+
 ## [1.6.4] - 2026-12-15
 
 Android reliability and catalog usability release. Scientific processing models are unchanged; the catalog API adds backward-compatible offset paging.
