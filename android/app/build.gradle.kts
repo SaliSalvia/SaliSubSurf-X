@@ -1,5 +1,4 @@
 import java.util.Base64
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
@@ -66,6 +65,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -76,14 +78,6 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = true
-    }
-}
-
-// Kotlin 2.5 compiler configuration is a project-level Kotlin extension,
-// not part of the Android DSL block.
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
