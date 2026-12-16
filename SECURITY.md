@@ -7,12 +7,21 @@ vulnerability) instead of a public issue. You can expect an initial response wit
 
 ## Scope
 
-* The Android app stores only an API base URL in `SharedPreferences`; it performs no analytics,
-  no tracking, and requests only the `INTERNET` permission.
-* The backend is a read-only analysis service. The reference deployment binds to `127.0.0.1` or a
-  trusted LAN. If you expose it publicly, put it behind TLS and an authenticating reverse proxy.
+* The Android app stores its API base URL, appearance preference, and Sentinel-2 search preferences
+  in `SharedPreferences`. It performs no analytics or tracking and requests only the `INTERNET`
+  permission.
+* The backend exposes region validation, catalog metadata, terrain analysis, and resource-intensive
+  deep-processing endpoints. `DEEP_API_KEY` is optional; when set, it protects the deep job,
+  result, file, analyze, and self-test routes via `X-API-Key`. The capabilities route and the
+  catalog/terrain endpoints do not use that key. Do not expose the service directly to the public
+  internet without an authenticating/rate-limiting reverse proxy; use TLS and apply request-size,
+  concurrency, and per-client rate limits.
 * Release signing material must live only in GitHub Secrets (or your own secure storage). The
   repository never contains keystores; `.gitignore` blocks `*.keystore`, `*.jks`, and `*.b64`.
+* The Android build/test job has read-only GitHub token permissions. Only the tag-only release
+  job receives `contents: write`; pull-request builds never receive release-write permission.
+* Gradle Wrapper distributions are verified with an official SHA-256 checksum, and CI runs
+  Gradle's Wrapper JAR validation action before executing the build.
 
 ## Operational notes
 
@@ -24,6 +33,10 @@ vulnerability) instead of a public issue. You can expect an initial response wit
 
 ## Known limitations
 
-* The app talks to the backend over plain HTTP on local networks for development convenience
-  (cleartext is enabled). For production, deploy the backend behind HTTPS and set the base URL to
-  `https://...` in the in-app Settings screen.
+* The Android client allows cleartext HTTP for self-hosted LAN development because Android's
+  network security configuration cannot whitelist arbitrary private IP ranges. This is a
+  development convenience, not a production recommendation. Public deployments must use HTTPS;
+  protect the API at the reverse proxy and set the `https://` base URL in app Settings.
+* The container uses an unprivileged user, but that is not an API access-control boundary.
+  Persistent artifact storage, service concurrency, memory limits, request timeouts, and upstream
+  Copernicus quotas must be configured for the chosen host.

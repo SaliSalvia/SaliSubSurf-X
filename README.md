@@ -10,12 +10,12 @@
 
 **An evidence-aware geospatial workspace for exploring satellite and terrain observations.**
 
-> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.4**; the full SaliSurf-X identity, mother logo, wordmark, and signature are included in-app.
+> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.5** (versionCode 13); the backend package/API version is **1.3.2**.
 
 SaliSurf-X is an Android-first project for selecting survey areas, organizing geospatial
-observations, and analysing verified satellite/terrain products. The interactive project
-[interactive presentation](presentation/index.html). It is **not** a remote subsurface
-scanner. Satellite imagery does not directly identify buried metal objects, tunnels, cavities, or
+observations, and analysing verified satellite/terrain products. Explore the
+[interactive project presentation](presentation/index.html). SaliSurf-X is **not** a remote
+subsurface scanner. Satellite imagery does not directly identify buried metal objects, tunnels, cavities, or
 their depth. The project therefore focuses on mapping, region geometry, data provenance, and
 defensible surface indicators.
 
@@ -28,7 +28,7 @@ defensible surface indicators.
   (Copernicus Data Space Ecosystem, anonymous access, no API key).
 * Persistent Sentinel-2 search preferences: 30/90/180-day acquisition window and a 0–100% cloud-cover threshold.
 * Paginated Copernicus catalog results; additional OData pages retain the original region and filters.
-* **Deep temporal processing (v1.3.0)** — real Sentinel-2 L2A pixel analysis via the Copernicus
+* **Deep temporal processing (backend 1.3.x)** — real Sentinel-2 L2A pixel analysis via the Copernicus
   Process API: per-date 8-band stacks, SCL cloud masking, 7 spectral indices, robust multi-date
   statistics (median/MAD z-scores, persistence, Theil–Sen trend), an unsupervised anomaly model
   (robust PCA or numpy autoencoder), transparent evidence fusion (0–100), connected-component
@@ -44,7 +44,8 @@ defensible surface indicators.
   softer Material-easing screen transitions.
 * **Operational UX (v1.4.1)** — a lockable camera while tracing, a Google-Maps-style scale bar, a
   startup backend probe with an offline notice, actionable failure banners with retry, and
-  share/copy of the run summary. Release builds are R8-shrunk and use a scoped cleartext policy.
+  share/copy of the run summary. Release builds are R8-shrunk; the network policy permits HTTP
+  for self-hosted LAN development, while production deployments should use HTTPS.
 * Python unit tests and CI workflows.
 * Scientific guardrails and a staged implementation roadmap.
 
@@ -66,39 +67,41 @@ presentation/  Interactive project presentation and local visual assets
 
 ### One command from Termux (recommended)
 
-Put the project ZIP in your phone's **Download** folder, then in Termux (with `gh` already
-logged in — see [docs/SIGNING-TERMUX.md](docs/SIGNING-TERMUX.md)):
+For the canonical project, work from a real clone rather than an exported ZIP. In Termux
+(with `gh` already logged in — see [docs/SIGNING-TERMUX.md](docs/SIGNING-TERMUX.md)):
 
 ```bash
-bash salisurf-x-deploy.sh
+gh repo clone SaliSalvia/SaliSubSurf-X "$HOME/SaliSubSurf-X-src"
+cd "$HOME/SaliSubSurf-X-src"
+bash scripts/salisurf-x-deploy.sh
 ```
 
-The script is fully interactive and does **everything**: reuses the canonical
-`SaliSalvia/SaliSubSurf-X` repository by default (creating it only for a fresh setup),
-extracts and pushes the project, creates your personal signing keystore right in the terminal
-(hidden password prompts), registers the four signing secrets, watches the Actions build, waits
-for the GitHub Release — and downloads the final APK(s) back to your Download folder.
+The script configures signing secrets, commits local changes, and pushes only when the update is
+a fast-forward. If the remote history is newer or unrelated, it stops without rewriting anything.
+It then creates the matching immutable `vX.Y.Z` tag, watches the tagged build, and can download
+the resulting APKs. Use an exported ZIP only when bootstrapping a genuinely new, empty repository.
 
 ### Step by step (the manual equivalent)
 
 1. Use the existing canonical repository `SaliSalvia/SaliSubSurf-X`. Only create a new empty
    repository when setting up a genuinely new installation.
-2. Upload the contents of this folder to the repository — **push with `git`** (recommended, keeps
-   the hidden `.github/` workflow folder):
-   ```bash
-   bash scripts/upload-to-github.sh https://github.com/USER/REPO.git
-   ```
-   The GitHub *web* uploader drops dot-folders; if you use it anyway, recreate the workflows from
-   `github-workflow-backup/` (see its README). Persian walkthrough: `docs/QUICKSTART-FA.md`.
+2. For a genuinely new, empty repository only, bootstrap with
+   `bash scripts/upload-to-github.sh https://github.com/OWNER/NEW-EMPTY-REPO.git`.
+   It requires `gh auth login`, rejects token-bearing URLs, refuses to replace an existing
+   `origin`, and stops when the target `main` already exists. **Do not use it to update the
+   canonical repository.** For the canonical repository, clone it and use
+   `scripts/salisurf-x-deploy.sh` (fast-forward only). The GitHub web uploader drops dot-folders;
+   recreate workflows from `github-workflow-backup/` only when bootstrapping manually.
+   Persian walkthrough: `docs/QUICKSTART-FA.md`.
 3. GitHub Actions (`.github/workflows/android.yml`) runs automatically and builds:
    * `SaliSurf-X-debug.apk` — always
    * `SaliSurf-X-release-signed.apk` — **if you added signing secrets**, otherwise
      `SaliSurf-X-release-unsigned.apk`
    * It also runs the app's unit tests on every build.
-4. **Every push to `main` also publishes a GitHub Release** (tag `v` + the `versionName` from
-   `android/app/build.gradle.kts`) with both APKs attached — no manual tagging needed. Pushing a
-   `v*` tag publishes a release pinned to that tag. Bump the version to mint a fresh release.
-5. Download the APKs from the Releases page (or the run's *Artifacts*).
+4. A push to `main` produces CI build artifacts only. To publish an official release, increase
+   both `versionName` and `versionCode`, then push an annotated `vX.Y.Z` tag whose version
+   exactly matches `versionName`. Only that tag-triggered workflow receives release-write access.
+5. Download development APKs from the run's *Artifacts* or official APKs from the Releases page.
 
 ### Sign releases with your own key (Termux)
 
@@ -121,6 +124,13 @@ bash scripts/termux-sign.sh
 | `KEY_ALIAS` | Key alias |
 | `KEY_PASSWORD` | Key password (for PKCS12 = keystore password) |
 
+## Publish the interactive presentation
+
+All static presentation files and local assets live in `presentation/`. One-time repository
+setup is required: open **Settings → Pages → Build and deployment → Source** and select
+**GitHub Actions**. The workflow checks this setting and skips cleanly until it is enabled;
+subsequent pushes to `main` publish the presentation automatically.
+
 ## Run the backend
 
 ```bash
@@ -141,8 +151,9 @@ and every response includes an `X-Request-ID` that also appears in the server lo
 
 Open `android/` in Android Studio with JDK 17+, Android SDK Platform 36, and Build Tools 36.0.0.
 The Gradle build uses Kotlin DSL and a version catalog. The **complete Gradle wrapper is committed**
-(`gradlew` + JAR, Gradle 8.14.6), so both CI and local builds (`./gradlew :app:assembleDebug`)
-work without installing anything — the wrapper downloads Gradle itself.
+(`gradlew` + JAR, Gradle 8.14.6). Its distribution is verified against the official SHA-256 checksum,
+and CI independently validates the wrapper JAR before building. Both CI and local builds
+(`./gradlew :app:assembleDebug`) work without installing Gradle globally.
 
 ### Use the app (the 60-second version)
 
@@ -153,8 +164,8 @@ work without installing anything — the wrapper downloads Gradle itself.
 3. **Trace.** Tap 3–10 corners. The boundary is drawn as a **red-and-black dashed** ring over a
    faint gold fill, and live area/perimeter update as you go. *Undo* removes the last corner.
 4. **Collect.** Press **Collect data**. One run validates the polygon with the server, searches the
-   configured Sentinel-2 acquisition window and cloud-cover threshold, and then fetches the terrain indicators
-   automatically. A staged overlay shows which step is running.
+   configured Sentinel-2 acquisition window and cloud-cover threshold, then fetches the terrain
+   indicators automatically. A staged overlay shows which step is running.
 5. **Read the report.** You land on **Results** with the validation, the catalog and the terrain
    metrics (elevation, slope, roughness, surface-anomaly score). **Share** or **Copy** exports the
    run as plain text — the scientific caveat is always included.

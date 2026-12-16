@@ -1,8 +1,9 @@
 # راهنمای شروع سریع (فارسی)
 
-> این سند کوتاه‌ترین مسیر «زیپ → ریپوی خالی → APK آماده نصب» را قدم‌به‌قدم نشان می‌دهد.
-> **سریع‌ترین مسیر (پیشنهادی):** زیپ را در پوشه‌ی Download گوشی بگذارید و فقط این را اجرا کنید:
-> `bash salisurf-x-deploy.sh` — ساخت ریپو، پوش، کلید امضای تعاملی، ریلیز و دانلود APK، همه یک‌جا.
+> این سند دو مسیر را توضیح می‌دهد: استفاده از مخزن canonical موجود، یا ساخت یک مخزن کاملاً جدید.
+> **برای پروژهٔ اصلی SaliSurf-X:** ابتدا `SaliSalvia/SaliSubSurf-X` را clone کنید و سپس
+> `scripts/salisurf-x-deploy.sh` را اجرا کنید. اسکریپت فقط fast-forward push انجام می‌دهد و
+> تاریخچه را بازنویسی نمی‌کند.
 > جزئیات کامل‌تر: `README.md`، `docs/SIGNING-TERMUX.md` (امضای شخصی)،
 > `docs/OPERATIONS.md` (اجراهای مختلف بک‌اند و گردش کار داده)، `docs/SCIENCE-SCOPE.md` (معنای شاخص‌ها).
 
@@ -13,7 +14,7 @@
 | نیاز | توضیح |
 |---|---|
 | **Termux** | از [F-Droid](https://f-droid.org/packages/com.termux/) یا GitHub Releases نصب کنید (نسخهٔ Play Store قدیمی است) |
-| **اکانت GitHub** | رایگان؛ ریپوی **Public** بسازید تا Actions بدون محدودیت اجرا شود |
+| **اکانت GitHub** | دسترسی به مخزن canonical؛ برای مخزن تازه باید یک ریپوی خالی بسازید |
 | اینترنت روی گوشی | برای push و اجرای Actions |
 
 > **نکتهٔ مهم دربارهٔ آپلود وبی:** اگر پوشه را با «Add file → Upload files» در سایت گیت‌هاب آپلود کنید،
@@ -24,42 +25,53 @@
 
 ---
 
-## ۱) گشودن زیپ در ترموکس
+## ۱) استفاده از مخزن canonical یا گشودن ZIP تازه
 
 ```bash
-pkg update -y && pkg install -y unzip git
-pkg install -y gh && gh auth login   # یک بار؛ برای مسیر خودکار لازم است
-cd ~
-unzip /sdcard/Download/SaliSurf-X-v1.5.0-clean.zip   # مسیر دانلود خودتان
-cd SaliSurf-X
-ls    # باید android/  backend/  docs/  scripts/  .github/  … را ببینید
+pkg update -y && pkg install -y git gh
+gh auth login   # یک‌بار؛ GitHub CLI برای احراز هویت امن استفاده می‌شود
+
+# مسیر اصلی: مخزن canonical
+gh repo clone SaliSalvia/SaliSubSurf-X "$HOME/SaliSubSurf-X-src"
+cd "$HOME/SaliSubSurf-X-src"
+ls
+
+# فقط برای راه‌اندازی یک مخزن کاملاً جدید و خالی:
+# pkg install -y unzip
+# cd ~ && unzip /sdcard/Download/SaliSurf-X-project.zip
+# cd <project-folder>
 ```
 
-## ۲) آپلود به ریپوی خالی جدید
+## ۲) همگام‌سازی مخزن canonical یا Bootstrap مخزن تازه
 
-ساده‌ترین راه: `bash salisurf-x-deploy.sh` — ریپوی `SaliSurf-X` را خودش می‌سازد و پوش می‌کند.
-
-راه دستی: در گیت‌هاب ریپوی خالی جدیدی ساخته‌اید (مثلا `SaliSurf-X`). سپس:
+برای مخزن اصلی، از ریشهٔ clone شده اجرا کنید:
 
 ```bash
-# با توکن (پیشنهادی) — توکن را از Settings → Developer settings →
-# Personal access tokens با دسترسی repo بسازید:
-bash scripts/upload-to-github.sh https://<TOKEN>@github.com/USER/SaliSurf-X.git
-
-# یا بدون توکن (اسم/رمز گیت‌هاب را می‌پرسد):
-bash scripts/upload-to-github.sh https://github.com/USER/SaliSurf-X.git
+bash scripts/salisurf-x-deploy.sh
 ```
+
+این اسکریپت فقط fast-forward push می‌کند. اگر remote جلوتر باشد، بدون force متوقف می‌شود؛
+ابتدا `git fetch` و سپس تغییرات را با merge/rebase بررسی و ادغام کنید.
+
+برای یک مخزن واقعاً تازه و خالی، ابتدا آن را در GitHub بسازید و سپس از ریشهٔ پوشهٔ استخراج‌شده اجرا کنید:
+
+```bash
+bash scripts/upload-to-github.sh https://github.com/OWNER/NEW-EMPTY-REPO.git
+```
+
+این اسکریپت به `gh auth login` نیاز دارد، URL حاوی توکن را نمی‌پذیرد، origin موجود را عوض نمی‌کند
+و اگر شاخهٔ `main` مقصد از قبل وجود داشته باشد، متوقف می‌شود.
 
 ## ۳) گرفتن APK
 
-1. در گیت‌هاب تب **Actions** ریپو را باز کنید — ورک‌فلو «Android APK» خودکار اجرا شده است.
-2. بعد از چند دقیقه (زمان سبز شدن علامت):
-   - هر push به **main** خودکار یک **GitHub Release** (مثلا `v1.5.0`) با هر دو APK می‌سازد.
-   - در همان run هم بخش **Artifacts** موجود است:
-     - `SaliSurf-X-debug.apk` — همیشه هست، همیشه قابل نصب.
-     - `SaliSurf-X-release-signed.apk` — اگر Secrets امضا را تنظیم کرده‌اید (بخش ۴).
-3. APK را نصب کنید («نصب از منابع ناشناس» برای مرورگر/دانلودمنیجر فعال باشد).
-4. برای نسخه‌ی بعدی: `versionName`/`versionCode` را در `android/app/build.gradle.kts` بالا ببرید و push کنید — ریلیز تازه با تگ جدید ساخته می‌شود.
+1. در گیت‌هاب تب **Actions** ریپو را باز کنید — ورک‌فلو «Android APK» اجرا می‌شود.
+2. هر push و Pull Request، APKهای Debug و Release را در بخش **Artifacts** می‌سازد؛ push به `main`
+   به‌تنهایی Release رسمی منتشر نمی‌کند.
+3. برای انتشار رسمی، هر دو مقدار `versionName` و `versionCode` را در
+   `android/app/build.gradle.kts` افزایش دهید. سپس تگ annotated با همان `versionName` بسازید؛
+   مثلاً `git tag -a v1.6.5 -m "SaliSurf-X v1.6.5" && git push origin v1.6.5`.
+   تگ باید دقیقاً با `versionName` برابر باشد و هرگز نباید جابه‌جا یا بازنویسی شود.
+4. APK را نصب کنید («نصب از منابع ناشناس» برای مرورگر/دانلودمنیجر فعال باشد).
 
 ## ۴) امضای شخصی (اختیاری اما توصیه‌شده)
 
@@ -70,8 +82,9 @@ bash scripts/termux-sign.sh
 ```
 
 این اسکریپت: `openjdk-17` و `gh` را نصب می‌کند، کلید RSA-4096 (۳۰ ساله) می‌سازد،
-و ۴ Secret (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) را در ریپو ثبت می‌کند.
-از آن پس هر build، APK release **با امضای خود شما** می‌سازد.
+و چهار Secret (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) را
+در مخزن canonical ثبت می‌کند. بیلدهای CI از کلید شما برای Release APK استفاده می‌کنند؛
+انتشار رسمی همچنان فقط با تگ نسخهٔ تطبیق‌یافته انجام می‌شود.
 
 راهنمای کامل‌تر + امضای دستی بدون Secrets: `docs/SIGNING-TERMUX.md`.
 

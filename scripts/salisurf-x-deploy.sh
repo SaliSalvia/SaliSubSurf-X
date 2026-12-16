@@ -20,7 +20,7 @@
 # یا اگر پروژه از قبل استخراج شده، از ریشه‌ی همان پوشه:
 #   bash scripts/salisurf-x-deploy.sh
 #
-# English: one-shot deploy — use canonical repo SaliSubSurf-X, push, interactively create
+# English: one-shot deploy — fast-forward-only push to canonical repo SaliSubSurf-X, tag and release
 # a personal signing keystore (passwords entered hidden in this terminal), let
 # the workflow build + release the APK, then download it to the Download folder.
 # =============================================================================
@@ -228,6 +228,14 @@ if [ ! -d ".git" ]; then
     git init -b main >/dev/null 2>&1 || { git init >/dev/null && git checkout -b main; }
     info "مخزن محلی ساخته شد (شاخه main)."
 fi
+CUR_BRANCH="$(git branch --show-current 2>/dev/null || true)"
+if [ "$CUR_BRANCH" != "main" ]; then
+    if git show-ref --verify --quiet refs/heads/main; then
+        git switch main || die "شاخه main قابل انتخاب نیست؛ تغییرات محلی را ابتدا ذخیره کنید."
+    else
+        git branch -M main || die "تبدیل شاخه فعلی به main ناموفق بود."
+    fi
+fi
 # هویت git: اول تنظیمات موجود، بعد حساب GitHub
 GIT_NAME="$(git config user.name 2>/dev/null || true)"
 GIT_MAIL="$(git config user.email 2>/dev/null || true)"
@@ -264,15 +272,12 @@ VIS="public"
 if ask_yes "ریپو خصوصی (private) باشد؟ (پیش‌فرض: عمومی)"; then VIS="private"; fi
 
 REPO="$GH_USER/$REPO_NAME"
-FORCE_PUSH=0
 if gh repo view "$REPO" >/dev/null 2>&1; then
     warn "ریپوی $REPO از قبل وجود دارد."
-    if ask_yes "همین ریپو استفاده شود (به‌جای ساخت جدید)؟" "y"; then
-        if ask_yes "ممکن است تاریخچه قدیمی داشته باشد — با force بازنویسی شود؟"; then
-            FORCE_PUSH=1
-        fi
+    if ask_yes "همین ریپو استفاده شود؟ (فقط fast-forward؛ تاریخچه بازنویسی نمی‌شود)" "y"; then
+        info "حفاظت تاریخچه فعال است؛ force push در این اسکریپت وجود ندارد."
     else
-        die "یک نام دیگر انتخاب کنید و دوباره اجرا کنید (یا ریپوی موجود را در گیت‌هاب حذف کنید)."
+        die "عملیات لغو شد؛ نام ریپو را تغییر دهید یا دوباره اجرا کنید."
     fi
 else
     info "ساخت ریپو: $REPO ($VIS)…"
@@ -399,24 +404,39 @@ fi
 # --- ۵/۸ push ------------------------------------------------------------------
 banner "5/8 push به main"
 ERRFILE="$(mktemp)"
-if [ "$FORCE_PUSH" -eq 1 ]; then
-    git push --force -u origin main 2>"$ERRFILE" || die "push ناموفق بود: $(head -n3 "$ERRFILE")"
-else
-    if ! git push -u origin main 2>"$ERRFILE"; then
-        if grep -qiE "non-fast-forward|fetch first|rejected" "$ERRFILE"; then
-            warn "ریپو خالی نیست و push عادی رد شد."
-            if ask_yes "با force بازنویسی شود؟"; then
-                git push --force -u origin main 2>"$ERRFILE" || die "force push هم ناموفق بود: $(head -n3 "$ERRFILE")"
-            else
-                die "push رد شد: $(head -n3 "$ERRFILE")"
-            fi
-        else
-            die "push ناموفق بود: $(head -n3 "$ERRFILE")"
-        fi
+if ! git push -u origin main 2>"$ERRFILE"; then
+    if grep -qiE "non-fast-forward|fetch first|rejected" "$ERRFILE"; then
+        die "push به دلیل تفاوت تاریخچه رد شد؛ هیچ بازنویسی انجام نشد. ابتدا مخزن canonical را clone و تغییرات را روی آن commit کنید: gh repo clone $REPO"
     fi
+    die "push ناموفق بود: $(head -n3 "$ERRFILE")"
 fi
 rm -f "$ERRFILE"; ERRFILE=""
-info "push شد → ورک‌فلو «Android APK» خودکار اجرا می‌شود."
+info "push fast-forward به main انجام شد."
+ 
+# Official releases use immutable version tags. Re-running this helper is safe:
+# an existing tag is accepted only when it already points at the current main commit.
+TAG="v$VERSION"
+HEAD_SHA="$(git rev-parse HEAD)"
+REMOTE_TAG_INFO="$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" 2>/dev/null || true)"
+if [ -n "$REMOTE_TAG_INFO" ]; then
+    REMOTE_TAG_SHA="$(printf '%s\n' "$REMOTE_TAG_INFO" | awk -v ref="refs/tags/$TAG^{}" '$2 == ref {print $1}')"
+    [ -n "$REMOTE_TAG_SHA" ] || REMOTE_TAG_SHA="$(printf '%s\n' "$REMOTE_TAG_INFO" | awk -v ref="refs/tags/$TAG" '$2 == ref {print $1}')"
+    if [ "$REMOTE_TAG_SHA" != "$HEAD_SHA" ]; then
+        die "تگ immutable $TAG از قبل به commit دیگری اشاره می‌کند؛ برای انتشار جدید versionName و versionCode را افزایش دهید. تگ موجود بازنویسی نمی‌شود."
+    fi
+    info "تگ $TAG از قبل به همین commit اشاره می‌کند؛ انتشار دوباره انجام نمی‌شود."
+else
+    if git show-ref --tags --verify --quiet "refs/tags/$TAG"; then
+        LOCAL_TAG_SHA="$(git rev-list -n1 "$TAG")"
+        [ "$LOCAL_TAG_SHA" = "$HEAD_SHA" ] || die "تگ محلی $TAG به commit دیگری اشاره می‌کند؛ آن را جابه‌جا نمی‌کنیم."
+    else
+        git tag -a "$TAG" -m "SaliSurf-X $TAG" || die "ساخت تگ $TAG ناموفق بود."
+    fi
+    ERRFILE="$(mktemp)"
+    git push origin "refs/tags/$TAG" 2>"$ERRFILE" || die "ارسال تگ نسخه ناموفق بود: $(head -n3 "$ERRFILE")"
+    rm -f "$ERRFILE"; ERRFILE=""
+    info "تگ نسخه $TAG ارسال شد؛ GitHub Actions پس از Build، Release را منتشر می‌کند."
+fi
 
 # --- ۶/۸ زیر نظر گرفتن بیلد ----------------------------------------------------
 banner "6/8 بیلد GitHub Actions"
@@ -424,7 +444,7 @@ RUN_URL="https://github.com/$REPO/actions"
 if ask_yes "بیلد را همین‌جا زیر نظر بگیریم تا تمام شود؟ (حدود ۵–۱۰ دقیقه)" "y"; then
     RUN_ID=""
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-        RUN_ID="$(gh run list -R "$REPO" --workflow "Android APK" --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)"
+        RUN_ID="$(gh run list -R "$REPO" --workflow "Android APK" --commit "$HEAD_SHA" --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)"
         [ -n "$RUN_ID" ] && break
         sleep 3
     done
@@ -493,5 +513,5 @@ echo
 echo "نصب روی گوشی: فایل APK را در فایل‌منیجر باز کنید («نصب از منابع ناشناس» روشن باشد)."
 echo "اگر نسخه قبلی با کلید دیگری نصب بوده، اول آن را حذف کنید."
 echo
-echo "نکته: هر push بعدی به main، ریلیز همان نسخه را به‌روز می‌کند؛ برای ریلیز جدید،"
-echo "نسخه را بالا ببرید (مثلاً 1.5.1 → تگ v1.5.1 و ریلیز تازه ساخته می‌شود)."
+echo "نکته: push به main فقط Build/Artifacts می‌سازد. Release رسمی فقط با تگ version-matched ساخته می‌شود."
+echo "برای انتشار تازه، versionName و versionCode را افزایش دهید؛ تگ نسخه هرگز جابه‌جا نمی‌شود."

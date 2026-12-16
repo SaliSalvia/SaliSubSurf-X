@@ -1,20 +1,26 @@
 version: 2
+
 updates:
-  # open-pull-requests-limit: 0 -> Dependabot stops opening version-bump PRs
-  # (security alerts from the Security tab remain active).
-  # To re-enable, replace 0 with a number, e.g. 3.
+  # Keep GitHub Actions current while limiting maintenance noise.
   - package-ecosystem: github-actions
     directory: "/"
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 3
     schedule:
-      interval: monthly
+      interval: weekly
+    rebase-strategy: auto
+
+  # Gradle dependency versions are centralized in the Android version catalog.
   - package-ecosystem: gradle
     directory: "/android"
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 3
     schedule:
       interval: monthly
+    rebase-strategy: auto
+
+  # Python runtime and development requirements are hash-locked.
   - package-ecosystem: pip
     directory: "/backend"
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 3
     schedule:
       interval: monthly
+    rebase-strategy: auto

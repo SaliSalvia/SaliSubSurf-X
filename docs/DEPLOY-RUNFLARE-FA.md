@@ -18,9 +18,9 @@
 
 ## روش ۰ — اسکریپت خودکار (ترموکس، پیشنهادی)
 
-اگر روی گوشی ترموکس دارید و `gh` به گیت‌هابتان وصل است، همه‌ی روش ۲ + تست سلامت را
-یک اسکریپت انجام می‌دهد (پیدا کردن پروژه، commit، force-push به ریپوی متصل به
-رانفلر، تأیید نشستن کامیت، و زیر نظر گرفتن سلامت با تشخیص دقیق):
+اگر روی گوشی ترموکس دارید و `gh` به گیت‌هابتان وصل است، اسکریپت روش ۲ + تست سلامت را
+انجام می‌دهد (پیدا کردن پروژه، commit، push فقط در صورت fast-forward بودن به ریپوی متصل
+به رانفلر، تأیید SHA کامیت، و زیر نظر گرفتن سلامت با تشخیص دقیق). تاریخچهٔ remote را بازنویسی نمی‌کند:
 
 ```bash
 # از هرجای ترموکس — اسکریپت خودش پروژه را پیدا می‌کند
@@ -33,11 +33,13 @@ bash scripts/salisurf-x-runflare.sh --git --yes
 bash scripts/salisurf-x-runflare.sh --cli
 ```
 
-پرچم‌ها: `--repo SaliSubSurfX` (ریپوی مقصد) · `--domain https://…` (دامنه سرویس) ·
+پرچم‌ها: `--repo SaliSubSurf-X` (ریپوی مقصد) · `--domain https://…` (دامنه سرویس) ·
 `--polls N` (تعداد تلاش سلامت) · `--yes` (بدون پرسش).
 
-> پیش‌نیاز روش git: ریپو از قبل در پنل رانفلر به سرویس وصل باشد (روش ۲، گام‌های ۲–۴)
-> و تیک «دریافت خودکار» روشن باشد؛ بعد هر push خودکار دیپلوی می‌شود.
+> پیش‌نیاز روش git: ریپوی canonical یعنی `SaliSalvia/SaliSubSurf-X` از قبل در پنل رانفلر
+> به سرویس وصل باشد (روش ۲، گام‌های ۲–۴) و «دریافت خودکار» روشن باشد. هر push
+> fast-forward به `main` می‌تواند دیپلوی را آغاز کند. اگر remote جلوتر باشد، اسکریپت
+> متوقف می‌شود؛ ابتدا clone/fetch و merge یا rebase انجام دهید. Force push ممنوع است.
 
 ---
 
@@ -62,8 +64,8 @@ runflare deploy          # در پایان سوال y/n لاگ زنده می‌�
 1. وارد پنل رانفلر شوید → **مدیریت پروژه** → پروژه مورد نظر.
 2. در صفحه جزئیات سرویس، روی **«اتصال به مخزن گیت»** کلیک کنید.
 3. گزینه **«گیت هاب oAuth app»** → **«افزودن حساب»** → در GitHub روی
-   **Authorize runflare cloud** → انتخاب دسترسی (همه ریپوها یا فقط
-   `SaliSalvia/Sali-Subsurf`) → **Install & Authorize**.
+   **Authorize runflare cloud** → فقط ریپوی canonical
+   `SaliSalvia/SaliSubSurf-X` را انتخاب کنید → **Install & Authorize**.
 4. برگردید به رانفلر → دوباره **oAuth app** → دکمه **اتصال** →
    ریپو و برنچ (`main`) را انتخاب و **ذخیره** کنید.
 5. جلوی کامیت موردنظر **revert** بزنید تا همان کامیت مستقر شود.
@@ -105,7 +107,7 @@ pip install -r requirements.lock && pip install -r requirements-build.lock && \
 | `COPERNICUS_USERNAME` | برای حالت زنده | حساب رایگان https://dataspace.copernicus.eu |
 | `COPERNICUS_PASSWORD` | برای حالت زنده | رمز همان حساب |
 | `COPERNICUS_CLIENT_ID` / `COPERNICUS_CLIENT_SECRET` | جایگزین بالا | OAuth Client ساخته‌شده در پروفایل CDSE |
-| `DEEP_API_KEY` | اختیاری | اگر تنظیم شود همه endpointهای deep هدر `X-API-Key` می‌خواهند (مقایسه constant-time) |
+| `DEEP_API_KEY` | برای استقرار عمومی ضروری | اگر تنظیم شود مسیرهای analyze، jobs، result، files و selftest هدر `X-API-Key` می‌خواهند. مسیر capabilities، کاتالوگ و Terrain با این کلید محافظت نمی‌شوند؛ برای کل API از reverse proxy احراز هویت‌دار و rate limit استفاده کنید. |
 | `CORS_ORIGINS` | اختیاری | پیش‌فرض `*` ؛ برای استقرار عمومی دامنه‌های مجاز را با ویرگول بگذارید |
 | `DEEP_DATA_DIR` | اختیاری | مسیر ذخیره خروجی‌ها (پیش‌فرض `./deep_jobs`) |
 

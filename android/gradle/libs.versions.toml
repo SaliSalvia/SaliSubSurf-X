@@ -1,5 +1,5 @@
 [versions]
-# Verified against Maven Central / Google Maven on 2026-11-07.
+# Proven toolchain set retained on Gradle 8.14.6 / AGP 8.13.2 / Android API 36.
 agp = "8.13.2"
 kotlin = "2.2.21"
 coreKtx = "1.17.0"
