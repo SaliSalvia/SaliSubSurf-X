@@ -38,6 +38,8 @@ defensible surface indicators.
   elevation statistics, slope, roughness (TRI), gradient-orientation consistency, and a documented,
   weighted **surface terrain-anomaly score** with full provenance and caveats.
 * Android-to-API requests with loading, success, and error states; local offline validation fallback.
+* **Local survey-project library** — successful validated runs are saved on-device with their polygon, Sentinel-2 query/results, terrain metrics and provenance. Rename/delete projects, add human-entered field observations (visual, GPR, ERT, magnetometer or other), and export/import versioned JSON archives.
+* **GIS hand-off** — export the survey boundary and its metadata, source provenance and field notes as WGS84 GeoJSON for QGIS and other GIS tools. Imported archives are size-limited, schema-versioned and geometry-validated before storage.
 * **Design-system upgrade (v1.5.0)** — the whole product now reads as one instrument: a refreshed
   adaptive launcher icon with molten-gold signal chevrons over an obsidian glow, an Android 12+
   branded system splash, press-scale micro-interactions on every map control and dock button, and
