@@ -12,15 +12,23 @@ import com.salsalvia.subsurf.data.RegionRequest
 import com.salsalvia.subsurf.data.CatalogResponse
 import com.salsalvia.subsurf.data.TerrainResponse
 import com.salsalvia.subsurf.data.ValidationResponse
+import com.salsalvia.subsurf.data.FieldObservation
+import com.salsalvia.subsurf.data.SurveyCoordinate
+import com.salsalvia.subsurf.data.SurveyProject
+import com.salsalvia.subsurf.data.SurveyProjectStore
 import com.salsalvia.subsurf.geo.GeoMath
 import com.salsalvia.subsurf.geo.RegionDraftStore
 import com.salsalvia.subsurf.geo.Vertex
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
+import java.time.Instant
+import java.util.UUID
 
 data class UiState(
     val vertices: List<Vertex> = emptyList(),
@@ -59,6 +67,11 @@ data class UiState(
      * back to Results (the report itself stays in [validation]).
      */
     val analysisSeq: Int = 0,
+    /** Locally persisted analyses; no project data is uploaded automatically. */
+    val surveyProjects: List<SurveyProject> = emptyList(),
+    val projectsLoading: Boolean = true,
+    /** Project created by the current run, if the current result is still attached to it. */
+    val activeProjectId: String? = null,
 ) {
     /** True while either network stage of a run is in flight. */
     val isCollecting: Boolean get() = busy || terrainBusy
@@ -67,6 +80,7 @@ data class UiState(
 class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
+    private val surveyProjectStore = SurveyProjectStore(java.io.File(app.filesDir, "survey-projects.json"))
     private val regionDraftStore = RegionDraftStore(savedStateHandle)
     private val _state = MutableStateFlow(
         UiState(
@@ -78,6 +92,10 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         ),
     )
     val state: StateFlow<UiState> = _state
+
+    init {
+        refreshSurveyProjects()
+    }
 
     private fun ctx() = getApplication<Application>()
     private fun res(id: Int): String = ctx().getString(id)
@@ -127,6 +145,7 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                     catalogLoadingMore = false,
                     catalogNextPageError = null,
                     terrain = null,
+                    activeProjectId = null,
                 )
             }
         }
@@ -144,6 +163,7 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                 catalogLoadingMore = false,
                 catalogNextPageError = null,
                 terrain = null,
+                activeProjectId = null,
             )
         }
         regionDraftStore.save(_state.value.vertices)
@@ -159,6 +179,7 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                 catalogLoadingMore = false,
                 catalogNextPageError = null,
                 terrain = null,
+                activeProjectId = null,
             )
         }
         regionDraftStore.save(_state.value.vertices)
@@ -270,6 +291,26 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                     _state.update { it.copy(busy = false) }
                     return@launch
                 }
+                val createdAt = Instant.now().toString()
+                val projectId = UUID.randomUUID().toString()
+                val project = SurveyProject(
+                    id = projectId,
+                    title = res(R.string.project_default_title, LocalDate.now().toString()),
+                    createdAtUtc = createdAt,
+                    updatedAtUtc = createdAt,
+                    areaLabel = formatArea(current.vertices),
+                    polygon = payload.map { point ->
+                        SurveyCoordinate(lat = point[1], lon = point[0])
+                    },
+                    catalogDateFrom = catalogQuery.dateFrom,
+                    catalogDateTo = catalogQuery.dateTo,
+                    maxCloudPercent = catalogQuery.maxCloudPercent,
+                    validation = validation,
+                    catalog = catalog,
+                )
+                // Write the first durable snapshot before publishing catalog readiness.
+                // AppRoot may start the terrain request as soon as catalog becomes non-null.
+                val projectSaved = persistSurveyProject(project)
                 _state.update {
                     it.copy(
                         busy = false,
@@ -278,6 +319,7 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                         catalogQuery = catalogQuery,
                         catalogLoadingMore = false,
                         catalogNextPageError = null,
+                        activeProjectId = projectId.takeIf { projectSaved },
                         analysisSeq = it.analysisSeq + 1,
                     )
                 }
@@ -333,6 +375,7 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                         catalogNextPageError = null,
                     )
                 }
+                persistActiveProjectSnapshot()
             } catch (e: Exception) {
                 val detail = userMessage(e)
                 _state.update { state ->
@@ -364,6 +407,7 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                     return@launch
                 }
                 _state.update { it.copy(terrainBusy = false, terrain = terrain) }
+                persistActiveProjectSnapshot()
             } catch (e: Exception) {
                 val detail = userMessage(e)
                 _state.update {
@@ -386,6 +430,197 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                 onResult(false, userMessage(e))
             }
         }
+    }
+
+    /** Reload the local-only project library. A damaged library is reported, not silently overwritten. */
+    fun refreshSurveyProjects() {
+        viewModelScope.launch {
+            try {
+                val projects = withContext(Dispatchers.IO) { surveyProjectStore.list() }
+                _state.update { state ->
+                    if (state.projectsLoading) {
+                        state.copy(surveyProjects = projects, projectsLoading = false)
+                    } else {
+                        state
+                    }
+                }
+            } catch (e: Exception) {
+                _state.update { state ->
+                    if (state.projectsLoading) {
+                        state.copy(
+                            projectsLoading = false,
+                            message = res(R.string.project_library_read_error, e.message ?: ""),
+                        )
+                    } else {
+                        state
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun persistSurveyProject(project: SurveyProject): Boolean {
+        return try {
+            val projects = withContext(Dispatchers.IO) { surveyProjectStore.upsert(project) }
+            _state.update { it.copy(surveyProjects = projects, projectsLoading = false) }
+            true
+        } catch (e: Exception) {
+            _state.update {
+                it.copy(message = res(R.string.project_save_failed, e.message ?: ""))
+            }
+            false
+        }
+    }
+
+    /** Persist catalog pagination and terrain updates without overwriting concurrent field notes. */
+    private fun persistActiveProjectSnapshot() {
+        val snapshot = _state.value
+        val projectId = snapshot.activeProjectId ?: return
+        viewModelScope.launch {
+            try {
+                val projects = withContext(Dispatchers.IO) {
+                    surveyProjectStore.update(projectId) { existing ->
+                        existing.copy(
+                            validation = snapshot.validation ?: existing.validation,
+                            catalog = snapshot.catalog ?: existing.catalog,
+                            terrain = snapshot.terrain ?: existing.terrain,
+                        )
+                    }
+                }
+                _state.update { state ->
+                    if (state.activeProjectId == projectId) state.copy(surveyProjects = projects) else state
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(message = res(R.string.project_save_failed, e.message ?: "")) }
+            }
+        }
+    }
+
+    /** Restore one saved survey onto the map and results screens without re-running remote analysis. */
+    fun openSurveyProject(projectId: String) {
+        viewModelScope.launch {
+            try {
+                val project = withContext(Dispatchers.IO) { surveyProjectStore.get(projectId) }
+                    ?: throw IllegalArgumentException("Project not found.")
+                val vertices = project.polygon.map { Vertex(lat = it.lat, lon = it.lon) }
+                val payload = vertices.map { listOf(it.lon, it.lat) }
+                val query = CatalogRequest(
+                    polygon = payload,
+                    dateFrom = project.catalogDateFrom,
+                    dateTo = project.catalogDateTo,
+                    maxCloudPercent = project.maxCloudPercent,
+                    maxResults = 12,
+                )
+                regionDraftStore.save(vertices)
+                _state.update {
+                    it.copy(
+                        vertices = vertices,
+                        busy = false,
+                        terrainBusy = false,
+                        message = null,
+                        validation = project.validation,
+                        catalog = project.catalog,
+                        catalogQuery = query,
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
+                        terrain = project.terrain,
+                        runError = null,
+                        runAreaLabel = project.areaLabel,
+                        runId = it.runId + 1,
+                        activeProjectId = project.id,
+                        analysisSeq = it.analysisSeq + 1,
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(message = res(R.string.project_open_failed, e.message ?: ""))
+                }
+            }
+        }
+    }
+
+    fun renameSurveyProject(projectId: String, title: String) {
+        val normalized = title.trim()
+        if (normalized.isBlank() || normalized.length > SurveyProjectStore.MAX_TITLE_LENGTH) {
+            _state.update { it.copy(message = res(R.string.project_invalid_title)) }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val projects = withContext(Dispatchers.IO) {
+                    surveyProjectStore.update(projectId) { existing ->
+                        existing.copy(title = normalized)
+                    }
+                }
+                _state.update { it.copy(surveyProjects = projects, message = res(R.string.project_renamed)) }
+            } catch (e: Exception) {
+                _state.update { it.copy(message = res(R.string.project_save_failed, e.message ?: "")) }
+            }
+        }
+    }
+
+    fun deleteSurveyProject(projectId: String) {
+        viewModelScope.launch {
+            try {
+                val projects = withContext(Dispatchers.IO) { surveyProjectStore.delete(projectId) }
+                _state.update {
+                    it.copy(
+                        surveyProjects = projects,
+                        activeProjectId = if (it.activeProjectId == projectId) null else it.activeProjectId,
+                        message = res(R.string.project_deleted),
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(message = res(R.string.project_delete_failed, e.message ?: "")) }
+            }
+        }
+    }
+
+    fun addFieldObservation(projectId: String, observation: FieldObservation) {
+        viewModelScope.launch {
+            try {
+                val projects = withContext(Dispatchers.IO) {
+                    surveyProjectStore.update(projectId) { existing ->
+                        existing.copy(fieldObservations = existing.fieldObservations + observation)
+                    }
+                }
+                _state.update { it.copy(surveyProjects = projects, message = res(R.string.project_observation_added)) }
+            } catch (e: Exception) {
+                _state.update { it.copy(message = res(R.string.project_observation_failed, e.message ?: "")) }
+            }
+        }
+    }
+
+    fun importSurveyProject(content: String) {
+        viewModelScope.launch {
+            try {
+                val imported = withContext(Dispatchers.IO) { surveyProjectStore.importJson(content) }
+                val projects = withContext(Dispatchers.IO) { surveyProjectStore.list() }
+                _state.update {
+                    it.copy(
+                        surveyProjects = projects,
+                        message = res(R.string.project_imported, imported.title),
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(message = res(R.string.project_import_failed, e.message ?: "")) }
+            }
+        }
+    }
+
+    fun exportSurveyProjectJson(project: SurveyProject): String =
+        surveyProjectStore.exportJson(project)
+
+    fun exportSurveyProjectGeoJson(project: SurveyProject): String =
+        surveyProjectStore.exportGeoJson(project)
+
+    fun notifyProjectMessage(message: String) {
+        _state.update { it.copy(message = message) }
+    }
+
+    /** Resolve UI messages through the application context, outside Compose LocalContext lookups. */
+    fun notifyProjectMessage(resourceId: Int, vararg arguments: Any?) {
+        _state.update { it.copy(message = res(resourceId, *arguments)) }
     }
 
     fun formatArea(vertices: List<Vertex>): String {

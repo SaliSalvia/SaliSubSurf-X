@@ -65,6 +65,7 @@ import com.salsalvia.subsurf.ui.icons.SubsurfIcons
 enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector) {
     MAP(R.string.tab_map, SubsurfIcons.Region),
     RESULTS(R.string.tab_results, SubsurfIcons.Analytics),
+    PROJECTS(R.string.tab_projects, SubsurfIcons.Layers),
     SETTINGS(R.string.tab_settings, SubsurfIcons.Theme),
 }
 
@@ -219,6 +220,11 @@ fun AppRoot(vm: AppViewModel) {
                         onGoToMap = { tabIndex = Tab.MAP.ordinal },
                         contentPadding = padding,
                         onReportCopied = { copiedNotice = true },
+                    )
+                    Tab.PROJECTS -> SurveyProjectsScreen(
+                        vm = vm,
+                        state = state,
+                        contentPadding = padding,
                     )
                     Tab.SETTINGS -> SettingsScreen(vm = vm, state = state, contentPadding = padding)
                 }

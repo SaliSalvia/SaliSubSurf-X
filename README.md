@@ -10,7 +10,7 @@
 
 **An evidence-aware geospatial workspace for exploring satellite and terrain observations.**
 
-> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.5** (versionCode 13); the backend package/API version is **1.3.2**.
+> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.7.0** (versionCode 14); the backend package/API version is **1.3.2**.
 
 SaliSurf-X is an Android-first project for selecting survey areas, organizing geospatial
 observations, and analysing verified satellite/terrain products. Explore the
@@ -33,11 +33,13 @@ defensible surface indicators.
   statistics (median/MAD z-scores, persistence, Theil–Sen trend), an unsupervised anomaly model
   (robust PCA or numpy autoencoder), transparent evidence fusion (0–100), connected-component
   detections (GeoJSON + GeoTIFF + PNG overlay) and a browser console (`/deep-console`).
-  Full spec: [docs/DEEP-PROCESSING.md](docs/DEEP-PROCESSING.md).
+  Full spec: [docs/DEEP-PROCESSING.md](docs/DEEP-PROCESSING.md). The local project library and field notebook are documented in [docs/SURVEY-PROJECTS.md](docs/SURVEY-PROJECTS.md).
 * Real terrain analysis from open global DEM tiles (AWS Terrain Tiles / Terrarium — no account):
   elevation statistics, slope, roughness (TRI), gradient-orientation consistency, and a documented,
   weighted **surface terrain-anomaly score** with full provenance and caveats.
 * Android-to-API requests with loading, success, and error states; local offline validation fallback.
+* **Local survey-project library** — successful validated runs are saved on-device with their polygon, Sentinel-2 query/results, terrain metrics and provenance. Rename/delete projects, add human-entered field observations (visual, GPR, ERT, magnetometer or other), and export/import versioned JSON archives.
+* **GIS hand-off** — export the survey boundary and its metadata, source provenance and field notes as WGS84 GeoJSON for QGIS and other GIS tools. Imported archives are size-limited, schema-versioned and geometry-validated before storage.
 * **Design-system upgrade (v1.5.0)** — the whole product now reads as one instrument: a refreshed
   adaptive launcher icon with molten-gold signal chevrons over an obsidian glow, an Android 12+
   branded system splash, press-scale micro-interactions on every map control and dock button, and

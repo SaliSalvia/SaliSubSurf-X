@@ -3,7 +3,7 @@
 ```
 ┌────────────────────────────── Android app (Kotlin 2.2 / Compose / Material 3) ──────────────────────────────┐
 │                                                                                                             │
-│  MainActivity ── AppRoot (3 tabs)                                                                           │
+│  MainActivity ── AppRoot (4 tabs)                                                                           │
 │      │                                                                                                      │
 │      ├─ MapScreen ──── RegionMapView (MapLibre Native 11)                                                   │
 │      │      │            • demotiles basemap (no API key)                                                   │
@@ -12,8 +12,9 @@
 │      │      └─ AppViewModel (StateFlow<UiState>)                                                            │
 │      │              • offline validation fallback (GeoMath.localCheck)                                      │
 │      ├─ ResultsScreen  (validation card, catalog products, terrain indicators, provenance, caveats)         │
+│      ├─ SurveyProjectsScreen (local surveys, field notebook, JSON archive + GeoJSON export/import)          │
 │      ├─ SettingsScreen (runtime API base URL + health check; SharedPreferences persistence)                 │
-│      └─ data/ : Retrofit + kotlinx-serialization → SubsurfApi (4 endpoints), OkHttp, SettingsStore          │
+│      └─ data/ : Retrofit + kotlinx-serialization → SubsurfApi, OkHttp, SettingsStore, SurveyProjectStore    │
 └──────────────────────────────────────────────┬──────────────────────────────────────────────────────────────┘
                                                │ HTTPS/HTTP JSON (snake_case contract)
 ┌──────────────────────────────────────────────▼──────────────────────────────────────────────────────────────┐
@@ -37,7 +38,10 @@
 | --- | --- |
 | `android/app/.../geo/GeoMath.kt` | geodesic math + offline polygon check (mirrors backend) |
 | `android/app/.../map/RegionMapView.kt` | MapLibre lifecycle inside Compose, sketch overlay |
-| `android/app/.../data/*` | Retrofit API, JSON models, settings persistence |
+| `android/app/.../data/*` | Retrofit API, backend models, settings persistence |
+| `android/app/.../data/SurveyProject.kt` | Versioned local survey, coordinate, archive and field-observation models |
+| `android/app/.../data/SurveyProjectStore.kt` | Bounded JSON-backed project library, atomic writes, validation and GeoJSON export |
+| `android/app/.../ui/SurveyProjectsScreen.kt` | Local project management, field-notebook UI and document import/export |
 | `android/app/.../AppViewModel.kt` | single state machine for all screens |
 | `backend/subsurface_api/geo.py` | shared geodesic helpers |
 | `backend/subsurface_api/validation.py` | authoritative region validation |
@@ -63,7 +67,9 @@ ApiModels.kt → tests → CHANGELOG.
 4. **Signing via environment.** `app/build.gradle.kts` reads `KEYSTORE_BASE64` et al.; no
    keystore in the repo, and a missing secret degrades to an unsigned release instead of a
    broken build.
-5. **CI without the wrapper JAR.** The workflow installs Gradle 8.14.6 directly
+5. **Local-first survey records.** A validated catalog run is stored in the app-private files directory before the Results screen reports the catalog as ready. The `SurveyProjectStore` applies schema, size, coordinate, geometry, date and observation validation and writes through a temporary file with atomic replacement where supported. Field notes are human-entered records, not model findings.
+6. **GIS interoperability.** A project can be exported as a versioned JSON archive for round-trip transfer or as WGS84 GeoJSON for GIS software. GeoJSON properties retain analysis metadata, source names and field notes; the scientific-scope caveat is included in every export.
+7. **CI without the wrapper JAR.** The workflow installs Gradle 8.14.6 directly
    (`gradle/actions/setup-gradle`), so the repository never stores binary wrapper JARs.
 
 ## Build & CI
