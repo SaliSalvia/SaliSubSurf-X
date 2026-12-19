@@ -62,19 +62,21 @@ magnetometry, GPR, ERT or microgravity.
 
 ## M3 — Analysis hardening
 
-- [ ] Persisted "survey projects" (local DB: regions, chosen scenes, notes, results)
-- [ ] Export: GeoJSON of region + JSON report with full provenance chain
-- [ ] Time-series view of indicators per region
-- [ ] Optional read-only sharing link (self-hosted backend)
+- [x] Persistent local survey-project library: validated region, catalog query/results, terrain metrics, provenance and field observations are stored in the app-private files directory.
+- [x] Versioned JSON archive export/import with 10 MB import limit, geometry/date/schema validation and a bounded library.
+- [x] WGS84 GeoJSON export of the survey polygon with analysis metadata, source provenance and human-entered field observations.
+- [ ] Time-series view of indicators across saved runs for the same region.
+- [ ] Optional read-only sharing link (self-hosted backend).
 
 ## M4 — Field-truth bridge
 
-- [ ] Manual entry of ground observations (method, date, operator, result)
+- [x] Manual field-observation capture (visual, GPR, ERT, magnetometer or other method; date, operator, outcome, optional WGS84 point and notes).
 - [ ] Side-by-side comparison: surface indicators vs field results (honest scatter, no
-      model fitting until data volume justifies it)
-- [ ] Clear separation: "prioritisation tool" — never an autonomous "detector"
+      model fitting until data volume justifies it).
+- [x] Clear separation of human field notes from remotely sensed indicators: entries are
+      labelled as unverified observations and never presented as proof of a buried target.
 - [ ] Per-target recommended field method (GPR / ERT / magnetometry /
-      microgravity) with permit notes (heritage sites require permits)
+      microgravity) with permit notes (heritage sites require permits).
 
 ## Non-goals
 
