@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Survey-project library**: successful region-validation + Sentinel-2 catalog runs are saved locally with the exact polygon, filters, validation response, product metadata and provenance. Projects can be renamed, deleted and reloaded after app restart.
+- **Field notebook**: add dated, human-entered observations with method (visual, GPR, ERT, magnetometer or other), operator, outcome, notes and optional WGS84 point. Field notes remain distinct from automated surface indicators.
+- **Portable project formats**: versioned JSON archive export/import and WGS84 GeoJSON export for QGIS and other GIS tools. Imports are bounded to 10 MB and validate schema version, geometry, coordinates, dates, methods and outcomes before persistence.
+- **Projects tab** with English and Persian UI strings, project summaries and local archive actions.
+
+### Security and data handling
+- The project library is stored in app-private files; there is no automatic project upload or cloud-sharing endpoint.
+- JSON library writes use a temporary file and atomic replacement where supported. The library and individual imports are size-bounded.
+- GeoJSON always carries the project’s scientific-scope caveat: surface/terrain indicators are not buried-target probabilities or depth estimates.
+
+### Tests
+- Added unit coverage for local persistence/reload, JSON round-trip, GeoJSON ring closure, invalid geometry/schema rejection, field-observation validation and project deletion.
+
 ## [1.6.5] - 2026-12-15
 
 Professional hardening release. Android versionCode 13; backend package/API 1.3.2.
