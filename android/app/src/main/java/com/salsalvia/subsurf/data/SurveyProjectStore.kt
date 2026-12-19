@@ -41,9 +41,12 @@ class SurveyProjectStore(private val file: File) {
             throw IOException("The local survey library exceeds the supported size.")
         }
         return try {
-            json.decodeFromString<List<SurveyProject>>(content)
-                .also { projects -> projects.forEach(::validateProject) }
-                .sortedByDescending { it.updatedAtUtc }
+            val projects = json.decodeFromString<List<SurveyProject>>(content)
+            require(projects.map { it.id }.distinct().size == projects.size) {
+                "Duplicate survey project identifiers."
+            }
+            projects.forEach(::validateProject)
+            projects.sortedByDescending { it.updatedAtUtc }
         } catch (e: Exception) {
             throw IOException("The local survey library is damaged or incompatible.", e)
         }
@@ -174,7 +177,10 @@ class SurveyProjectStore(private val file: File) {
         require(project.title.isNotBlank() && project.title.length <= MAX_TITLE_LENGTH) {
             "Project title must contain 1–100 characters."
         }
-        require(project.areaLabel.length <= 80) { "Invalid area label." }
+        require(project.areaLabel.isNotBlank() && project.areaLabel.length <= 80) { "Invalid area label." }
+        require(runCatching { Instant.parse(project.createdAtUtc) }.isSuccess &&
+            runCatching { Instant.parse(project.updatedAtUtc) }.isSuccess
+        ) { "Project timestamps must be valid UTC instants." }
         require(project.polygon.size in GeoMath.MIN_VERTICES..GeoMath.MAX_VERTICES) {
             "A survey polygon must contain 3–10 vertices."
         }
@@ -214,6 +220,9 @@ class SurveyProjectStore(private val file: File) {
         require(observation.outcome in OUTCOMES) { "Unsupported field observation outcome." }
         require(observation.operator.length <= 100) { "Operator name is too long." }
         require(observation.notes.length <= MAX_OBSERVATION_NOTE) { "Observation notes exceed 2,000 characters." }
+        require(runCatching { Instant.parse(observation.recordedAtUtc) }.isSuccess) {
+            "The field-observation recording timestamp must be a valid UTC instant."
+        }
         val hasLat = observation.latitude != null
         val hasLon = observation.longitude != null
         require(hasLat == hasLon) { "Both observation coordinates must be supplied together." }
