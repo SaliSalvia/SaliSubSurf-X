@@ -64,6 +64,26 @@ class SurveyProjectStore(private val file: File) {
         return updated
     }
 
+    /**
+     * Applies one update while holding the same lock used by every library mutation.
+     * This prevents a catalog refresh from overwriting a field note or a rename that was
+     * saved concurrently.
+     */
+    @Synchronized
+    fun update(id: String, transform: (SurveyProject) -> SurveyProject): List<SurveyProject> {
+        val current = list()
+        val existing = current.firstOrNull { it.id == id }
+            ?: throw IllegalArgumentException("Project not found.")
+        val changed = transform(existing)
+        require(changed.id == id) { "A project update cannot change its identifier." }
+        validateProject(changed)
+        val updated = (current.filterNot { it.id == id } +
+            changed.copy(updatedAtUtc = Instant.now().toString()))
+            .sortedByDescending { it.updatedAtUtc }
+        writeAtomically(updated)
+        return updated
+    }
+
     @Synchronized
     fun delete(id: String): List<SurveyProject> {
         val updated = list().filterNot { it.id == id }
