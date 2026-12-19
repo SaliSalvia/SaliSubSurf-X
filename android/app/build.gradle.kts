@@ -31,8 +31,8 @@ android {
         applicationId = "com.salsalvia.subsurf"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.6.5"
+        versionCode = 14
+        versionName = "1.7.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
