@@ -78,11 +78,9 @@ fun SurveyProjectsScreen(
                     it.write(request.content)
                 } ?: throw IOException("Could not open the selected destination.")
             }.onSuccess {
-                vm.notifyProjectMessage(context.getString(R.string.project_export_saved))
+                vm.notifyProjectMessage(R.string.project_export_saved)
             }.onFailure { error ->
-                vm.notifyProjectMessage(
-                    context.getString(R.string.project_export_failed, error.message ?: ""),
-                )
+                vm.notifyProjectMessage(R.string.project_export_failed, error.message ?: "")
             }
         }
         pendingExport = null
@@ -98,7 +96,7 @@ fun SurveyProjectsScreen(
                     it.write(request.content)
                 } ?: throw IOException("Could not open the selected destination.")
             }.onSuccess {
-                vm.notifyProjectMessage(context.getString(R.string.project_geojson_saved))
+                vm.notifyProjectMessage(R.string.project_geojson_saved)
             }.onFailure { error ->
                 vm.notifyProjectMessage(
                     context.getString(R.string.project_export_failed, error.message ?: ""),
@@ -129,9 +127,7 @@ fun SurveyProjectsScreen(
                     output.toString(Charsets.UTF_8.name())
                 } ?: throw IOException("Could not open the selected file.")
             }.onSuccess(vm::importSurveyProject).onFailure { error ->
-                vm.notifyProjectMessage(
-                    context.getString(R.string.project_import_failed, error.message ?: ""),
-                )
+                vm.notifyProjectMessage(R.string.project_import_failed, error.message ?: "")
             }
         }
     }
