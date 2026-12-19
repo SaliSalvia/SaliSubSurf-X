@@ -185,7 +185,7 @@
     <string name="projects_empty_title">No saved surveys yet</string>
     <string name="projects_empty_body">A validated survey is saved automatically after its Sentinel-2 catalog is returned. You can then add field observations and export it.</string>
     <string name="projects_library_title">Local survey library</string>
-    <string name="projects_library_explainer">Projects are stored in the app's private files. They are not uploaded to the backend. Export a JSON archive to move a project to another device.</string>
+    <string name="projects_library_explainer">Projects are stored in private application files. They are not uploaded to the backend. Export a JSON archive to move a project to another device.</string>
     <string name="project_local_badge">On device</string>
     <string name="projects_count_format">%1$d projects</string>
     <string name="observations_count_format">%1$d field observations</string>
