@@ -33,7 +33,7 @@ defensible surface indicators.
   statistics (median/MAD z-scores, persistence, Theil–Sen trend), an unsupervised anomaly model
   (robust PCA or numpy autoencoder), transparent evidence fusion (0–100), connected-component
   detections (GeoJSON + GeoTIFF + PNG overlay) and a browser console (`/deep-console`).
-  Full spec: [docs/DEEP-PROCESSING.md](docs/DEEP-PROCESSING.md).
+  Full spec: [docs/DEEP-PROCESSING.md](docs/DEEP-PROCESSING.md). The local project library and field notebook are documented in [docs/SURVEY-PROJECTS.md](docs/SURVEY-PROJECTS.md).
 * Real terrain analysis from open global DEM tiles (AWS Terrain Tiles / Terrarium — no account):
   elevation statistics, slope, roughness (TRI), gradient-orientation consistency, and a documented,
   weighted **surface terrain-anomaly score** with full provenance and caveats.
