@@ -149,6 +149,36 @@ class SurveyProjectStoreTest {
     }
 
     @Test
+    fun atomicUpdatePreservesFieldObservationsAndOtherProjectData() {
+        val (store, directory) = store()
+        try {
+            val original = sampleProject().copy(
+                fieldObservations = listOf(
+                    FieldObservation(
+                        id = "obs-keep",
+                        observedAt = "2026-12-18",
+                        method = "visual",
+                        outcome = "inconclusive",
+                        notes = "Retain this note when analysis metadata changes.",
+                        recordedAtUtc = "2026-12-19T10:30:00Z",
+                    ),
+                ),
+            )
+            store.upsert(original)
+
+            val updated = store.update(original.id) { it.copy(title = "Renamed field") }
+            val saved = updated.single()
+
+            assertEquals("Renamed field", saved.title)
+            assertEquals(original.fieldObservations, saved.fieldObservations)
+            assertEquals(original.polygon, saved.polygon)
+            assertEquals(original.catalog.products, saved.catalog.products)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun rejectsUnpairedOrOutOfRangeObservationCoordinates() {
         val (store, directory) = store()
         try {
