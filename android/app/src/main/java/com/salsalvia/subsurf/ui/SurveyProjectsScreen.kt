@@ -98,9 +98,7 @@ fun SurveyProjectsScreen(
             }.onSuccess {
                 vm.notifyProjectMessage(R.string.project_geojson_saved)
             }.onFailure { error ->
-                vm.notifyProjectMessage(
-                    context.getString(R.string.project_export_failed, error.message ?: ""),
-                )
+                vm.notifyProjectMessage(R.string.project_export_failed, error.message ?: "")
             }
         }
         pendingExport = null
