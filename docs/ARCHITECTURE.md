@@ -12,8 +12,9 @@
 │      │      └─ AppViewModel (StateFlow<UiState>)                                                            │
 │      │              • offline validation fallback (GeoMath.localCheck)                                      │
 │      ├─ ResultsScreen  (validation card, catalog products, terrain indicators, provenance, caveats)         │
+│      ├─ SurveyProjectsScreen (local surveys, field notebook, JSON archive + GeoJSON export/import)          │
 │      ├─ SettingsScreen (runtime API base URL + health check; SharedPreferences persistence)                 │
-│      └─ data/ : Retrofit + kotlinx-serialization → SubsurfApi (4 endpoints), OkHttp, SettingsStore          │
+│      └─ data/ : Retrofit + kotlinx-serialization → SubsurfApi, OkHttp, SettingsStore, SurveyProjectStore    │
 └──────────────────────────────────────────────┬──────────────────────────────────────────────────────────────┘
                                                │ HTTPS/HTTP JSON (snake_case contract)
 ┌──────────────────────────────────────────────▼──────────────────────────────────────────────────────────────┐
