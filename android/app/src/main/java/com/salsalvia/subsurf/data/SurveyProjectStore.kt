@@ -4,7 +4,6 @@ import com.salsalvia.subsurf.geo.GeoMath
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -15,7 +14,6 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.time.Instant
-import java.util.UUID
 
 /**
  * Atomic, bounded local project storage. Nothing is uploaded automatically:
@@ -123,7 +121,7 @@ class SurveyProjectStore(private val file: File) {
             put("max_cloud_percent", JsonPrimitive(project.maxCloudPercent))
             put("catalog_total_matched", JsonPrimitive(project.catalog.totalMatched))
             put("catalog_products_kept", JsonPrimitive(project.catalog.products.size))
-            put("terrain_surface_anomaly_score", project.terrain?.surfaceAnomalyScore?.let(::JsonPrimitive)
+            put("terrain_surface_anomaly_score", project.terrain?.surfaceAnomalyScore?.let { JsonPrimitive(it) }
                 ?: kotlinx.serialization.json.JsonNull)
             put("provenance", JsonArray(
                 (project.catalog.provenance + project.terrain?.provenance.orEmpty())
@@ -194,10 +192,12 @@ class SurveyProjectStore(private val file: File) {
         val hasLon = observation.longitude != null
         require(hasLat == hasLon) { "Both observation coordinates must be supplied together." }
         if (hasLat && hasLon) {
-            require(observation.latitude!!.isFinite() && observation.latitude in -90.0..90.0) {
+            val latitude = observation.latitude ?: throw IllegalArgumentException("Invalid observation latitude.")
+            val longitude = observation.longitude ?: throw IllegalArgumentException("Invalid observation longitude.")
+            require(latitude.isFinite() && latitude in -90.0..90.0) {
                 "Invalid observation latitude."
             }
-            require(observation.longitude!!.isFinite() && observation.longitude in -180.0..180.0) {
+            require(longitude.isFinite() && longitude in -180.0..180.0) {
                 "Invalid observation longitude."
             }
         }
