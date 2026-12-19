@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.7.0] - 2026-12-19
 
 ### Added
 - **Survey-project library**: successful region-validation + Sentinel-2 catalog runs are saved locally with the exact polygon, filters, validation response, product metadata and provenance. Projects can be renamed, deleted and reloaded after app restart.
