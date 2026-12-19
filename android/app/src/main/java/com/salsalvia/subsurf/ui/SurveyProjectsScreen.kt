@@ -208,6 +208,7 @@ fun SurveyProjectsScreen(
                 items(state.surveyProjects, key = { it.id }) { project ->
                     SurveyProjectCard(
                         project = project,
+                        onOpen = { vm.openSurveyProject(project.id) },
                         onAddObservation = { observationTarget = project },
                         onRename = { renameTarget = project },
                         onDelete = { deleteTarget = project },
@@ -296,6 +297,7 @@ fun SurveyProjectsScreen(
 @Composable
 private fun SurveyProjectCard(
     project: SurveyProject,
+    onOpen: () -> Unit,
     onAddObservation: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -373,6 +375,9 @@ private fun SurveyProjectCard(
         }
         Divider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(Dims.xs)) {
+            TextButton(onClick = onOpen) {
+                Text(stringResource(R.string.project_open))
+            }
             TextButton(onClick = onAddObservation) {
                 Text(stringResource(R.string.project_add_observation))
             }
