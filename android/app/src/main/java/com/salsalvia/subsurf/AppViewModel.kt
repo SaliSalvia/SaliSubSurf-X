@@ -486,6 +486,49 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         }
     }
 
+    /** Restore one saved survey onto the map and results screens without re-running remote analysis. */
+    fun openSurveyProject(projectId: String) {
+        viewModelScope.launch {
+            try {
+                val project = withContext(Dispatchers.IO) { surveyProjectStore.get(projectId) }
+                    ?: throw IllegalArgumentException("Project not found.")
+                val vertices = project.polygon.map { Vertex(lat = it.lat, lon = it.lon) }
+                val payload = vertices.map { listOf(it.lon, it.lat) }
+                val query = CatalogRequest(
+                    polygon = payload,
+                    dateFrom = project.catalogDateFrom,
+                    dateTo = project.catalogDateTo,
+                    maxCloudPercent = project.maxCloudPercent,
+                    maxResults = 12,
+                )
+                regionDraftStore.save(vertices)
+                _state.update {
+                    it.copy(
+                        vertices = vertices,
+                        busy = false,
+                        terrainBusy = false,
+                        message = null,
+                        validation = project.validation,
+                        catalog = project.catalog,
+                        catalogQuery = query,
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
+                        terrain = project.terrain,
+                        runError = null,
+                        runAreaLabel = project.areaLabel,
+                        runId = it.runId + 1,
+                        activeProjectId = project.id,
+                        analysisSeq = it.analysisSeq + 1,
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(message = res(R.string.project_open_failed, e.message ?: ""))
+                }
+            }
+        }
+    }
+
     fun renameSurveyProject(projectId: String, title: String) {
         val normalized = title.trim()
         if (normalized.isBlank() || normalized.length > SurveyProjectStore.MAX_TITLE_LENGTH) {
