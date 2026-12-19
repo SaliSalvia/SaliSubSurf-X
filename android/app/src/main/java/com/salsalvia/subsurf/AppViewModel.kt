@@ -291,18 +291,6 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                     _state.update { it.copy(busy = false) }
                     return@launch
                 }
-                _state.update {
-                    it.copy(
-                        busy = false,
-                        validation = validation,
-                        catalog = catalog,
-                        catalogQuery = catalogQuery,
-                        catalogLoadingMore = false,
-                        catalogNextPageError = null,
-                        analysisSeq = it.analysisSeq + 1,
-                    )
-                }
-
                 val createdAt = Instant.now().toString()
                 val projectId = UUID.randomUUID().toString()
                 val project = SurveyProject(
@@ -320,8 +308,21 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
                     validation = validation,
                     catalog = catalog,
                 )
-                _state.update { it.copy(activeProjectId = projectId) }
-                persistSurveyProject(project)
+                // Write the first durable snapshot before publishing catalog readiness.
+                // AppRoot may start the terrain request as soon as catalog becomes non-null.
+                val projectSaved = persistSurveyProject(project)
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        validation = validation,
+                        catalog = catalog,
+                        catalogQuery = catalogQuery,
+                        catalogLoadingMore = false,
+                        catalogNextPageError = null,
+                        activeProjectId = projectId.takeIf { projectSaved },
+                        analysisSeq = it.analysisSeq + 1,
+                    )
+                }
             } catch (e: Exception) {
                 val detail = userMessage(e)
                 _state.update {
@@ -448,30 +449,34 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         }
     }
 
-    private suspend fun persistSurveyProject(project: SurveyProject) {
-        try {
+    private suspend fun persistSurveyProject(project: SurveyProject): Boolean {
+        return try {
             val projects = withContext(Dispatchers.IO) { surveyProjectStore.upsert(project) }
             _state.update { it.copy(surveyProjects = projects, projectsLoading = false) }
+            true
         } catch (e: Exception) {
             _state.update {
                 it.copy(message = res(R.string.project_save_failed, e.message ?: ""))
             }
+            false
         }
     }
 
-    /** Persist catalog pagination and terrain updates against the exact run that created the project. */
+    /** Persist catalog pagination and terrain updates without overwriting concurrent field notes. */
     private fun persistActiveProjectSnapshot() {
         val snapshot = _state.value
         val projectId = snapshot.activeProjectId ?: return
         viewModelScope.launch {
             try {
-                val existing = withContext(Dispatchers.IO) { surveyProjectStore.get(projectId) } ?: return@launch
-                val updated = existing.copy(
-                    validation = snapshot.validation ?: existing.validation,
-                    catalog = snapshot.catalog ?: existing.catalog,
-                    terrain = snapshot.terrain ?: existing.terrain,
-                )
-                val projects = withContext(Dispatchers.IO) { surveyProjectStore.upsert(updated) }
+                val projects = withContext(Dispatchers.IO) {
+                    surveyProjectStore.update(projectId) { existing ->
+                        existing.copy(
+                            validation = snapshot.validation ?: existing.validation,
+                            catalog = snapshot.catalog ?: existing.catalog,
+                            terrain = snapshot.terrain ?: existing.terrain,
+                        )
+                    }
+                }
                 _state.update { state ->
                     if (state.activeProjectId == projectId) state.copy(surveyProjects = projects) else state
                 }
@@ -489,10 +494,10 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         }
         viewModelScope.launch {
             try {
-                val existing = withContext(Dispatchers.IO) { surveyProjectStore.get(projectId) }
-                    ?: throw IllegalArgumentException("Project not found.")
                 val projects = withContext(Dispatchers.IO) {
-                    surveyProjectStore.upsert(existing.copy(title = normalized))
+                    surveyProjectStore.update(projectId) { existing ->
+                        existing.copy(title = normalized)
+                    }
                 }
                 _state.update { it.copy(surveyProjects = projects, message = res(R.string.project_renamed)) }
             } catch (e: Exception) {
@@ -521,12 +526,10 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
     fun addFieldObservation(projectId: String, observation: FieldObservation) {
         viewModelScope.launch {
             try {
-                val existing = withContext(Dispatchers.IO) { surveyProjectStore.get(projectId) }
-                    ?: throw IllegalArgumentException("Project not found.")
                 val projects = withContext(Dispatchers.IO) {
-                    surveyProjectStore.upsert(
-                        existing.copy(fieldObservations = existing.fieldObservations + observation),
-                    )
+                    surveyProjectStore.update(projectId) { existing ->
+                        existing.copy(fieldObservations = existing.fieldObservations + observation)
+                    }
                 }
                 _state.update { it.copy(surveyProjects = projects, message = res(R.string.project_observation_added)) }
             } catch (e: Exception) {
