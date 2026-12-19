@@ -437,13 +437,23 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         viewModelScope.launch {
             try {
                 val projects = withContext(Dispatchers.IO) { surveyProjectStore.list() }
-                _state.update { it.copy(surveyProjects = projects, projectsLoading = false) }
+                _state.update { state ->
+                    if (state.projectsLoading) {
+                        state.copy(surveyProjects = projects, projectsLoading = false)
+                    } else {
+                        state
+                    }
+                }
             } catch (e: Exception) {
-                _state.update {
-                    it.copy(
-                        projectsLoading = false,
-                        message = res(R.string.project_library_read_error, e.message ?: ""),
-                    )
+                _state.update { state ->
+                    if (state.projectsLoading) {
+                        state.copy(
+                            projectsLoading = false,
+                            message = res(R.string.project_library_read_error, e.message ?: ""),
+                        )
+                    } else {
+                        state
+                    }
                 }
             }
         }
