@@ -38,7 +38,10 @@
 | --- | --- |
 | `android/app/.../geo/GeoMath.kt` | geodesic math + offline polygon check (mirrors backend) |
 | `android/app/.../map/RegionMapView.kt` | MapLibre lifecycle inside Compose, sketch overlay |
-| `android/app/.../data/*` | Retrofit API, JSON models, settings persistence |
+| `android/app/.../data/*` | Retrofit API, backend models, settings persistence |
+| `android/app/.../data/SurveyProject.kt` | Versioned local survey, coordinate, archive and field-observation models |
+| `android/app/.../data/SurveyProjectStore.kt` | Bounded JSON-backed project library, atomic writes, validation and GeoJSON export |
+| `android/app/.../ui/SurveyProjectsScreen.kt` | Local project management, field-notebook UI and document import/export |
 | `android/app/.../AppViewModel.kt` | single state machine for all screens |
 | `backend/subsurface_api/geo.py` | shared geodesic helpers |
 | `backend/subsurface_api/validation.py` | authoritative region validation |
