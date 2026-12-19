@@ -448,15 +448,13 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         }
     }
 
-    private fun persistSurveyProject(project: SurveyProject) {
-        viewModelScope.launch {
-            try {
-                val projects = withContext(Dispatchers.IO) { surveyProjectStore.upsert(project) }
-                _state.update { it.copy(surveyProjects = projects, projectsLoading = false) }
-            } catch (e: Exception) {
-                _state.update {
-                    it.copy(message = res(R.string.project_save_failed, e.message ?: ""))
-                }
+    private suspend fun persistSurveyProject(project: SurveyProject) {
+        try {
+            val projects = withContext(Dispatchers.IO) { surveyProjectStore.upsert(project) }
+            _state.update { it.copy(surveyProjects = projects, projectsLoading = false) }
+        } catch (e: Exception) {
+            _state.update {
+                it.copy(message = res(R.string.project_save_failed, e.message ?: ""))
             }
         }
     }
