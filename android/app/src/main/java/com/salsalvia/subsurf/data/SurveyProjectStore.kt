@@ -14,6 +14,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Atomic, bounded local project storage. Nothing is uploaded automatically:
@@ -190,19 +191,24 @@ class SurveyProjectStore(private val file: File) {
         require(project.fieldObservations.size <= MAX_OBSERVATIONS) {
             "The project contains too many field observations."
         }
-        require(project.catalogDateFrom.length == 10 && project.catalogDateTo.length == 10) {
+        val dateFrom = runCatching { LocalDate.parse(project.catalogDateFrom) }.getOrNull()
+        val dateTo = runCatching { LocalDate.parse(project.catalogDateTo) }.getOrNull()
+        require(dateFrom != null && dateTo != null && !dateFrom.isAfter(dateTo)) {
             "Invalid catalog date range."
         }
         require(project.maxCloudPercent.isFinite() && project.maxCloudPercent in 0.0..100.0) {
             "Invalid cloud-cover filter."
+        }
+        require(project.fieldObservations.map { it.id }.distinct().size == project.fieldObservations.size) {
+            "Field observation identifiers must be unique within a project."
         }
         project.fieldObservations.forEach(::validateObservation)
     }
 
     private fun validateObservation(observation: FieldObservation) {
         require(observation.id.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "Invalid observation identifier." }
-        require(observation.observedAt.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
-            "Observation date must use YYYY-MM-DD."
+        require(runCatching { LocalDate.parse(observation.observedAt) }.isSuccess) {
+            "Observation date must be a real date in YYYY-MM-DD format."
         }
         require(observation.method in METHODS) { "Unsupported field observation method." }
         require(observation.outcome in OUTCOMES) { "Unsupported field observation outcome." }
