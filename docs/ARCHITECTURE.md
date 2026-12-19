@@ -3,7 +3,7 @@
 ```
 ┌────────────────────────────── Android app (Kotlin 2.2 / Compose / Material 3) ──────────────────────────────┐
 │                                                                                                             │
-│  MainActivity ── AppRoot (3 tabs)                                                                           │
+│  MainActivity ── AppRoot (4 tabs)                                                                           │
 │      │                                                                                                      │
 │      ├─ MapScreen ──── RegionMapView (MapLibre Native 11)                                                   │
 │      │      │            • demotiles basemap (no API key)                                                   │
