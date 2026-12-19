@@ -4,7 +4,7 @@
 
 | Family repository | Role / generation | Consolidation result |
 |---|---|---|
-| `SaliSubSurf-X` | Canonical mother repository; Android 1.6.5 / Backend 1.3.2 after hardening | Retained as canonical |
+| `SaliSubSurf-X` | Canonical mother repository; Android 1.7.0 / Backend 1.3.2 after survey-library integration | Retained as canonical |
 | `SaliSurfX` | SaliSurf-X 1.6.0 identity/artwork generation | Brand assets and app identity already present in mother |
 | `SaliSurf-X` | SaliSurf-X 1.5.0 product/UI generation | Operational UX and CI improvements already present in mother |
 | `Sal-Subsurf` | SubsurfaceExplorer 1.4.x; calibrated engine and operational hardening | Deep engine and operational changes already present in mother |
@@ -29,7 +29,7 @@ The result is a focused GIS product, not an account-wide monorepo. The unrelated
 
 ## Canonical release direction
 
-- Android app: `android/app/build.gradle.kts` (current line 1.6.5 / versionCode 13).
+- Android app: `android/app/build.gradle.kts` (current line 1.7.0 / versionCode 14).
 - Backend package/API version: `backend/subsurface_api/__init__.py` and `backend/pyproject.toml` (1.3.2).
 - Deep-processing implementation and scientific scope: `backend/subsurface_api/deep/` and `docs/DEEP-PROCESSING.md`.
 - Public-facing static presentation: `presentation/index.html`.
