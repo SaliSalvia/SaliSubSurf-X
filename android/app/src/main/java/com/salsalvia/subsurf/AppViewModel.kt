@@ -618,6 +618,11 @@ class AppViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andro
         _state.update { it.copy(message = message) }
     }
 
+    /** Resolve UI messages through the application context, outside Compose LocalContext lookups. */
+    fun notifyProjectMessage(resourceId: Int, vararg arguments: Any?) {
+        _state.update { it.copy(message = res(resourceId, *arguments)) }
+    }
+
     fun formatArea(vertices: List<Vertex>): String {
         val areaSqm = GeoMath.sphericalAreaM2(GeoMath.normalizeRing(vertices))
         return if (areaSqm >= 10_000.0) {
