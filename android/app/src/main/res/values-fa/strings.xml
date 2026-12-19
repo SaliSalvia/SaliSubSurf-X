@@ -241,4 +241,7 @@
     <string name="observation_outcome_contradicts">ناهمسو با شاخص</string>
     <string name="observation_outcome_inconclusive">نامشخص / ارزیابی‌نشده</string>
 
+    <string name="project_open">بازکردن</string>
+    <string name="project_open_failed">بازکردن پیمایش ذخیره‌شده ناموفق بود: %1$s</string>
+
 </resources>
