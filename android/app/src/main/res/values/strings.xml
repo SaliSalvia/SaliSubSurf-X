@@ -241,4 +241,7 @@
     <string name="observation_outcome_contradicts">Not consistent with indicator</string>
     <string name="observation_outcome_inconclusive">Inconclusive / not assessed</string>
 
+    <string name="project_open">Open</string>
+    <string name="project_open_failed">Could not open the saved survey: %1$s</string>
+
 </resources>
