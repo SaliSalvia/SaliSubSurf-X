@@ -10,7 +10,7 @@
 
 **An evidence-aware geospatial workspace for exploring satellite and terrain observations.**
 
-> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.6.5** (versionCode 13); the backend package/API version is **1.3.2**.
+> Formerly known as *SubsurfaceExplorer / Sal-Subsurf*. The current Android release line is **1.7.0** (versionCode 14); the backend package/API version is **1.3.2**.
 
 SaliSurf-X is an Android-first project for selecting survey areas, organizing geospatial
 observations, and analysing verified satellite/terrain products. Explore the
