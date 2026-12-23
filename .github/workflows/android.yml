@@ -49,7 +49,7 @@ jobs:
           python3 scripts/check-android-resources.py
 
       - name: Validate Gradle Wrapper JAR
-        uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Set up Gradle (wrapper-driven, with dependency caching)
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
