@@ -1,160 +1,139 @@
 <div align="center">
 
-<img src="docs/images/wordmark_banner.png" alt="SaliSurf-X" width="720">
-
 # SaliSurf-X
-### ایستگاه کاری زمین‌مکانی آگاه از شواهد
+### Evidence-Aware Geospatial Workspace
 
-**تحلیل داده‌های ماهواره‌ای Sentinel-2 و مدل‌های ارتفاعی برای بررسی ناهنجاری‌های سطحی، با ثبت منشأ داده و محدودیت‌های علمی.**
+**Sentinel-2 satellite analysis and DEM processing for surface-anomaly investigation — with data provenance and scientific limits recorded on every output.**
 
 ![Android](https://img.shields.io/badge/Android-Kotlin%20%7C%20Compose-3DDC84?logo=android&logoColor=white)
 ![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)
 ![Data](https://img.shields.io/badge/Data-Sentinel--2%20L2A-2F6F9F)
 ![GIS](https://img.shields.io/badge/GIS-GeoJSON%20%7C%20GeoTIFF-6A8F3D)
+[![Release](https://img.shields.io/github/v/release/SaliSalvia/SaliSubSurf-X?label=Release&color=2da44e)](https://github.com/SaliSalvia/SaliSubSurf-X/releases)
 
 </div>
 
 ---
 
-## معرفی پروژه
+## What is this?
 
-**SaliSurf-X** یک سامانه Android-first برای ترسیم محدوده‌های پیمایش، گردآوری داده‌های مکانی و تحلیل شاخص‌های سطحی حاصل از تصاویر ماهواره‌ای و مدل‌های رقومی ارتفاع است.
+**SaliSurf-X** is an Android-first geospatial workstation: draw survey boundaries on an interactive map, collect Sentinel-2 L2A imagery, and run calibrated multi-temporal surface-index and terrain analysis through a FastAPI backend. Every output (GeoJSON / GeoTIFF / PNG) carries its provenance and statistical limits so the result can be audited in QGIS or any GIS tool.
 
-این پروژه ادامه نسل‌های قبلی SubsurfaceExplorer و Sal-Subsurf است و محصول نهایی آن روی ثبت دقیق محدوده، فیلتر داده، پردازش چندزمانه و ارائه خروجی قابل بررسی در ابزارهای GIS تمرکز دارد.
+> **Scientific boundary:** satellite imagery alone cannot prove the location, material or depth of buried objects. SaliSurf-X is **not** a subsurface scanner. Outputs are surface indicators and supporting evidence for further investigation — never a definitive detection claim.
 
-> **محدودیت علمی مهم:** تصاویر ماهواره‌ای به‌تنهایی محل، جنس یا عمق اشیای مدفون، تونل‌ها یا حفره‌ها را اثبات نمی‌کنند. SaliSurf-X اسکنر زیرسطحی نیست. خروجی‌ها شاخص‌های سطحی و شواهد کمکی برای بررسی بیشتر هستند، نه تشخیص قطعی هدف مدفون.
+## Key capabilities
 
-## قابلیت‌های کلیدی
+- **Survey & mapping (Android, Kotlin/Compose, MapLibre):** polygon drawing with live area computation and geometry validation, field notes, versioned project archives with import/export
+- **Sentinel-2 data:** Copernicus Data Space catalog search (date range, cloud coverage), pixel-accurate multi-temporal processing, SCL cloud masking
+- **Deep analysis (Python/NumPy):** robust multi-temporal statistics (Median, MAD, Theil–Sen), Robust PCA / autoencoder fusion, calibrated CPF-lite engine — detrending, covariance whitening, empirical null scaling, random-phase surrogates and add-1 conformal p-values
+- **Native 10 m tiling:** analysis on the Sentinel-2 native grid (≤512-pixel tiles with 24-pixel halo and global stitching)
+- **DEM terrain analysis:** elevation, slope, roughness, gradient-direction indicators
+- **Outputs:** WGS84 GeoJSON, GeoTIFF, PNG overlays + provenance — importable into QGIS
+- **Self-verification:** end-to-end selftest on deterministic synthetic data (`POST /api/v1/deep/selftest`) with `synthetic:true` marking; measured calibration contract reduced false positives from ~69% (legacy) to ~3% (CPF)
 
-### اپلیکیشن اندروید و نقشه
-- ترسیم محدوده پیمایش روی نقشه تعاملی با هندسه چندضلعی.
-- افزودن، حذف، بازگردانی و پاک‌سازی نقاط محدوده.
-- محاسبه زنده مساحت و اعتبارسنجی هندسه.
-- حفظ پیش‌نویس محدوده هنگام بازسازی Activity یا فرایند برنامه.
-- مدیریت پروژه‌های پیمایش، یادداشت‌های میدانی و آرشیو نتایج.
-- واردکردن و صادرکردن آرشیوهای نسخه‌بندی‌شده با اعتبارسنجی ساختار و هندسه.
+## Architecture
 
-### داده‌های Sentinel-2
-- جست‌وجوی فراداده محصولات Sentinel-2 L2A از Copernicus Data Space Ecosystem.
-- فیلتر بازه زمانی دریافت تصویر و درصد پوشش ابر.
-- صفحه‌بندی نتایج کاتالوگ و حفظ فیلترها در درخواست‌های بعدی.
-- پردازش چندزمانه پیکسل‌های واقعی از مسیر Copernicus Process API.
-- ماسک‌گذاری ابر با SCL و محاسبه شاخص‌های طیفی مستند.
-
-### پردازش عمیق و تحلیل زمین
-- ساخت پشته‌های چندباندی برای تاریخ‌های مختلف.
-- محاسبه شاخص‌های طیفی و آمار مقاوم چندزمانه، از جمله Median، MAD، ماندگاری و روند Theil–Sen.
-- مدل بدون‌ناظر مبتنی بر Robust PCA یا Autoencoder مبتنی بر NumPy.
-- موتور آماری کالیبره CPF-lite: روندزدایی مقاوم زمینه، سفیدسازی کوواریانس، مقیاس‌بندی null تجربی، سوروگایت فاز-تصادفی و p-value کانفورمال add-1 (`fusion_mode="cpf"`، حالت پیش‌فرض)؛ آشکارسازی فقط وقتی گزارش می‌شود که p ≤ alpha.
-- کاشی‌کاری بومی ۱۰ متر: تحلیل روی گرید native سنتینل-۲ (تایل‌های ≤۵۱۲ پیکسل با هاله ۲۴ پیکسل و دوخت سراسری) به‌جای کوچک‌سازی به گرید ۵۱۲.
-- ترکیب شفاف شواهد و تولید امتیاز ناهنجاری سطحی.
-- تحلیل DEM شامل ارتفاع، شیب، ناهمواری و شاخص‌های مرتبط با جهت گرادیان.
-
-### خروجی و قابلیت بازبینی
-- خروجی GeoJSON با مختصات WGS84.
-- خروجی‌های تحلیلی GeoTIFF و PNG Overlay در خط لوله پردازش عمیق.
-- انتقال محدوده، فراداده، منشأ داده و یادداشت‌های میدانی به QGIS و ابزارهای GIS.
-- کنسول وب پردازش عمیق برای بررسی اجرای تحلیل.
-
-### کالیبراسیون، خودآزمون و امنیت
-
-- selftest توکار: اجرای انتها-به-انتها روی داده ترکیبی قطعی بدون هیچ حساب کاربری: `POST /api/v1/deep/selftest`.
-- قرارداد کالیبراسیون اندازه‌گیری‌شده: رانش فصلی قوی بدون بی‌هنجاری ← ناحیه مثبت‌کاذب از ~۶۹٪ (legacy) به ~۳٪ (CPF)؛ بی‌هنجاری کاشته‌شده + رانش ← recall برابر 1.00 با مثبت‌کاذب ~۷٫۵٪. شرح کامل ریاضیات و روش در [گزارش آپدیت بزرگ v1.3.0](docs/UPDATE-REPORT-v1.3.0.md).
-- دروازه اختیاری `X-API-Key` با مقایسه زمان-ثابت (`hmac.compare_digest`) و CORS قابل پیکربندی (`CORS_ORIGINS`) با محدودسازی متد و هدر.
-- هر مصنوعه selftest در report، GeoJSON و پاسخ API با `synthetic:true` علامت‌گذاری می‌شود و با داده واقعی اشتباه گرفته نمی‌شود.
-
-## معماری
-
-~~~text
+```text
 Android App (Kotlin / Jetpack Compose / MapLibre)
-                    |
-                    | HTTPS / REST
-                    v
-             FastAPI Backend
-                    |
-          +---------+----------+
-          |                    |
-          v                    v
- Copernicus Data Space     Open DEM Tiles
- Sentinel-2 L2A            Terrain / Elevation
-          |                    |
-          +---------+----------+
-                    |
-                    v
-       Temporal & Terrain Analysis
-                    |
-                    v
- GeoJSON / GeoTIFF / PNG / Provenance
-~~~
+        |  HTTPS / REST
+        v
+   FastAPI Backend
+        |                |
+Copernicus Data Space  Open DEM Tiles
+(Sentinel-2 L2A)       (Terrain / Elevation)
+        |                |
+        +----------------+
+        v
+  Temporal & Terrain Analysis
+        v
+GeoJSON / GeoTIFF / PNG / Provenance
+```
 
-## فناوری‌ها
+## Quick start (backend)
 
-| لایه | فناوری |
-|---|---|
-| اپلیکیشن | Kotlin، Jetpack Compose، Material 3 |
-| نقشه | MapLibre Native |
-| بک‌اند | Python، FastAPI |
-| داده ماهواره‌ای | Copernicus Data Space Ecosystem، Sentinel-2 L2A |
-| داده ارتفاعی | AWS Terrain Tiles / Terrarium |
-| تحلیل | NumPy، پردازش چندباندی و آمار مقاوم |
-| تبادل داده | GeoJSON، GeoTIFF، JSON |
-| تحویل نرم‌افزار | GitHub Actions، APK و تست‌های بک‌اند |
-
-## ساخت و اجرا
-
-### بک‌اند
-
-~~~bash
+```bash
 cd backend
-python -m venv .venv
-# محیط مجازی را فعال کنید
+python -m venv .venv && source .venv/bin/activate
 python -m pip install -e ".[dev]"
 uvicorn subsurface_api.main:app --reload
-~~~
+# API docs: http://127.0.0.1:8000/docs
+```
 
-مستندات API در زمان اجرای محلی از مسیر زیر در دسترس است:
+## Quick start (Android)
 
-~~~text
-http://127.0.0.1:8000/docs
-~~~
+Open `android/` in Android Studio, then:
 
-### اپلیکیشن اندروید
+```bash
+cd android && ./gradlew assembleDebug
+```
 
-پوشه android/ را در Android Studio باز کنید و SDK و JDK موردنیاز پروژه را مطابق تنظیمات Gradle و CI نصب کنید. برای ساخت خط فرمان:
+The repository ships with Android build and backend test workflows (GitHub Actions). Release versions must follow the repo's version/tag coordination rules.
 
-~~~bash
-cd android
-./gradlew assembleDebug
-~~~
+## Limitations
 
-مخزن دارای Workflowهای ساخت اندروید و آزمون بک‌اند است. برای انتشار رسمی، نسخه برنامه و تگ انتشار باید مطابق دستورالعمل مخزن هماهنگ باشند.
+- Catalog search, Sentinel-2 surface processing and DEM analysis are documented, supported capabilities
+- Surface analysis is not radar penetration or subsurface imaging
+- Final interpretation requires field visits, independent data and expert judgment
+- Output accuracy depends on input data quality, cloud coverage, imaging time and terrain
 
-## محدودیت‌ها و مرزهای محصول
+## License
 
-- جست‌وجوی کاتالوگ، پردازش سطحی Sentinel-2 و تحلیل DEM از قابلیت‌های مستندشده هستند.
-- تحلیل سطحی معادل نفوذ راداری یا تصویربرداری زیرسطحی نیست.
-- تفسیر نهایی باید همراه با بازدید میدانی، داده‌های مستقل و نظر متخصص انجام شود.
-- دقت خروجی به کیفیت داده ورودی، پوشش ابر، زمان تصویربرداری و شرایط منطقه وابسته است.
-- وجود امتیاز ناهنجاری به‌تنهایی نشان‌دهنده وجود یک شیء یا ساختار مشخص نیست.
-
-## مستندات بیشتر
-
-- [پردازش عمیق](docs/DEEP-PROCESSING.md)
-- [پروژه‌های پیمایش و دفترچه میدانی](docs/SURVEY-PROJECTS.md)
-- [راهنمای شروع سریع فارسی](docs/QUICKSTART-FA.md)
-- [ارائه تعاملی پروژه](presentation/index.html)
-- [گزارش آپدیت بزرگ v1.3.0 — کالیبراسیون و صداقت علمی](docs/UPDATE-REPORT-v1.3.0.md)
-
-## مجوز
-
-مجوز کد، داده‌ها و دارایی‌های همراه را از فایل‌های مجوز مخزن بررسی کنید. مجوز داده‌های سرویس‌های بیرونی تابع شرایط همان ارائه‌دهنده است.
+MIT — see the repository's LICENSE file. External data services are governed by their own providers' terms.
 
 ---
 
-<div align="center">
+<div dir="rtl">
 
-**SaliSurf-X — تحلیل مکانی با منشأ داده روشن و ادعاهای قابل دفاع.**
+# SaliSurf-X
+### ایستگاه کاری زمین‌مکانی آگاه از شواهد
 
-[مشاهده مخزن](https://github.com/SaliSalvia/SaliSubSurf-X)
+**تحلیل داده‌های ماهواره‌ای Sentinel-2 و مدل‌های ارتفاعی برای بررسی ناهنجاری‌های سطحی، با ثبت منشأ داده و محدودیت‌های علمی در هر خروجی.**
+
+## معرفی
+
+**SaliSurf-X** یک سامانه Android-first برای ترسیم محدوده‌های پیمایش، گردآوری داده‌های مکانی و تحلیل شاخص‌های سطحی حاصل از تصاویر ماهواره‌ای و مدل‌های رقومی ارتفاع است. این پروژه ادامه نسل‌های قبلی SubsurfaceExplorer و Sal-Subsurf است.
+
+> **محدودیت علمی مهم:** تصاویر ماهواره‌ای به‌تنهایی محل، جنس یا عمق اشیای مدفون را اثبات نمی‌کنند. SaliSurf-X اسکنر زیرسطحی نیست. خروجی‌ها شاخص‌های سطحی و شواهد کمکی برای بررسی بیشتر هستند، نه تشخیص قطعی هدف مدفون.
+
+## قابلیت‌های کلیدی
+
+- **نقشه و پیمایش:** ترسیم محدوده چندضلعی با محاسبه زنده مساحت و اعتبارسنجی هندسه، یادداشت‌های میدانی، آرشیوهای نسخه‌بندی‌شده با درون‌ریزی/برون‌بری
+- **داده Sentinel-2:** جست‌وجوی کاتالوگ Copernicus با فیلتر زمان و پوشش ابر، پردازش چندزمانه پیکسل‌های واقعی، ماسک‌گذاری ابر SCL
+- **پردازش عمیق:** آمار مقاوم چندزمانه (Median، MAD، Theil–Sen)، Robust PCA / Autoencoder، موتور کالیبره CPF-lite با روندزدایی مقاوم، سفیدسازی کوواریانس، سوروگایت فاز-تصادفی و p-value کانفورمال
+- **کاشی‌کاری بومی ۱۰ متر** روی گرید native سنتینل-۲ با تایل‌های ≤۵۱۲ پیکسل و هاله ۲۴ پیکسل
+- **تحلیل DEM:** ارتفاع، شیب، ناهمواری و شاخص‌های جهت گرادیان
+- **خروجی:** GeoJSON با WGS84، GeoTIFF، PNG و منشأ داده — قابل انتقال به QGIS
+- **خودآزمون:** selftest انتها-به-انتها روی داده ترکیبی قطعی با علامت `synthetic:true`؛ کالیبراسیون اندازه‌گیری‌شده مثبت‌کاذب را از ~۶۹٪ به ~۳٪ کاهش داده است
+
+## معماری و اجرا
+
+```text
+Android (Kotlin/Compose/MapLibre)  →  FastAPI  →  Copernicus + DEM  →  تحلیل چندزمانه  →  GeoJSON/GeoTIFF/PNG
+```
+
+بک‌اند:
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+python -m pip install -e ".[dev]"
+uvicorn subsurface_api.main:app --reload
+```
+
+اندروید:
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+مستندات بیشتر: [پردازش عمیق](docs/DEEP-PROCESSING.md) · [پروژه‌های پیمایش](docs/SURVEY-PROJECTS.md) · [شروع سریع فارسی](docs/QUICKSTART-FA.md) · [گزارش v1.3.0](docs/UPDATE-REPORT-v1.3.0.md)
+
+## مجوز
+
+MIT — فایل LICENSE مخزن. مجوز داده‌های سرویس‌های بیرونی تابع شرایط همان ارائه‌دهنده است.
+
+---
+
+**SaliSurf-X — تحلیل مکانی با منشأ داده روشن و ادعاهای قابل دفاع.** · [SaliSalvia](https://github.com/SaliSalvia)
 
 </div>
