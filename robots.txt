@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Sitemap activates automatically once GitHub Pages is enabled for this repository
+Sitemap: https://salisalvia.github.io/SaliSubSurf-X/sitemap.xml
